@@ -70,3 +70,15 @@ updates:
     labels: ["dependencies", "ci"]
     commit-message:
       prefix: "ci(deps)"
+
+  # The shared rules mount (.agents/conventions) follows `branch = release` in .gitmodules. Dependabot opens
+  # the bump pull request when a person promotes a new release; conventions-autobump.yml merges it when its
+  # guard and this repository's required checks agree. A code submodule would keep its own deliberate bump.
+  - package-ecosystem: "gitsubmodule"
+    directory: "/"
+    schedule:
+      interval: "daily"
+    allow:
+      - dependency-name: ".agents/conventions"
+    commit-message:
+      prefix: "chore(rules)"
