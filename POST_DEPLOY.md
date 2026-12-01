@@ -1,6 +1,6 @@
 # Post-deploy checks — dew_flow_mcp
 
-Per [`.agents/conventions/common/post-deploy-checks.md`](.agents/conventions/common/post-deploy-checks.md).
+Per [`.agents/conventions/common/release-deploy.md`](.agents/conventions/common/release-deploy.md) (section "Post-deploy checks").
 
 This server is not deployed to anything: it is **installed and run** — as an HTTP/SSE endpoint a
 runtime connects to, or as a subprocess a runtime spawns. So "prod" here is the process an operator

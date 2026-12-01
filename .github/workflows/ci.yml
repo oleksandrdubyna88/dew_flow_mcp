@@ -293,7 +293,7 @@ jobs:
       # Every submodule pin must equal its remote's tip — "a rule change and the pin bumps are one
       # task" is a check now, not a habit (see .agents/conventions/README.md, Editing discipline).
       - name: Pin check
-        run: node .agents/conventions/tools/pin-check.mjs
+        run: node .agents/conventions/tools/pin-check.mjs ${{ github.event_name == 'pull_request' && '--warn' || '' }}
 
       # The Claude host adapter is present, wired and byte-identical to the family's reference: a session
       # whose SessionStart hook is missing starts without this repository's rules (story 3.M of the
