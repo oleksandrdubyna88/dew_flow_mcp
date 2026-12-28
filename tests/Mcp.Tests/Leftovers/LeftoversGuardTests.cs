@@ -225,6 +225,7 @@ public sealed class LeftoversGuardTests : IDisposable
         Add("sh a braced owner", "a.sh", $"rm -rf /tmp/{P}-${{OWNER}}-*", "");
         Add("sh a literal first segment that is not an owner", "a.sh", $"rm -rf /tmp/{P}-conventions-*", "legacy-name,owner-blind");
         Add("sh an owner class", "a.sh", $"ls | grep '{P}-[uw][0-9]'", "");
+        Add("sh an owner class with no digits reaches every owner", "a.sh", $"rm -rf /tmp/{P}-[uw]*", "owner-blind");
         Add("ps1 an owner class", "b.ps1", $"$_ -match '{P}-[uw]\\d'", "");
         Add("sh a variable held on another line", "a.sh", $"P='{P}-'\necho x\nrm -rf \"$P\"*", "owner-blind");
         Add("mjs a const held on another line and removed", ".github/scripts/a.mjs", $"const P = \"{P}-\";\nfor (const n of names) fs.rmSync(P + n);", "owner-blind");

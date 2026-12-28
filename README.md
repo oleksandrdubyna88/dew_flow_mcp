@@ -98,7 +98,8 @@ nice -n 19 ./tests/Mcp.Tests/bin/Debug/net10.0/Mcp.Tests      # Mcp.Tests.exe on
 ```
 
 Local runs take at most 8 test threads (`tests/Mcp.Tests/xunit.runner.json`, copied to the output); the
-`nice -n 19` lowers their priority (on Windows, start them BelowNormal).
+`nice -n 19` lowers their priority. On Windows, run `(Get-Process -Id $PID).PriorityClass = 'BelowNormal'` once in the
+PowerShell window and then the same commands without `nice -n 19`: what that window starts inherits the priority.
 
 Tests are **xUnit v3 on Microsoft Testing Platform**: there is no VSTest testhost, so `dotnet test` aborts
 with a `testhost.deps.json` error — a tooling mismatch, not a test failure. Run the executable. Filters are

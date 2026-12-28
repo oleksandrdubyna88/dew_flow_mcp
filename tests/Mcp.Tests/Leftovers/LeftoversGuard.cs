@@ -123,7 +123,7 @@ public static class LeftoversGuard
 
     /// <summary>What may also follow the word in a script or a workflow: a separator, then an owner segment written as a pattern
     /// or a variable (<c>-[uw][0-9]</c>, <c>-u\d</c>, <c>-${owner}</c>, <c>-$OWNER</c>).</summary>
-    private static readonly Regex OwnerPatternAfterWord = Rx(@"^(?:[-_]|\[[-_]{1,2}\])(?:\[uw\]|[uw](?:\[0-9\]|\\{1,4}d|\$|\{)|\$|\{)", RegexOptions.IgnoreCase);
+    private static readonly Regex OwnerPatternAfterWord = Rx(@"^(?:[-_]|\[[-_]{1,2}\])(?:\[uw\](?:[0-9]|\[0-9\]|\\{1,4}d|\$|\{)|[uw](?:\[0-9\]|\\{1,4}d|\$|\{)|\$|\{)", RegexOptions.IgnoreCase);
 
     private static readonly Regex SecondSegment = Rx("^[a-z0-9]+", RegexOptions.IgnoreCase);
     private static readonly Regex OwnerGrammar = Rx(@"^[uw][0-9]{1,10}\z", RegexOptions.IgnoreCase);
