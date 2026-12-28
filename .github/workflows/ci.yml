@@ -18,17 +18,6 @@ jobs:
         with:
           persist-credentials: false
 
-      # The leftovers tests read the mounted conventions (the owner vectors, the `## Tokens` table), and a
-      # missing file FAILS them — an uninitialised submodule is a broken setup, not a clean one.
-      - run: git submodule update --init --depth 1 .agents/conventions
-
-      # The leftovers tests run the mounted guard through node (LeftoversGuardDifferentialTests, MountedSelectorPick), and its workflow
-      # reader imports the mount's `yaml` package: an uninstalled mount makes it throw YamlMissingError. node itself is the runner's
-      # (the contract job relies on it too); --ignore-scripts because the mount's install needs none.
-      - name: Install the mounted conventions' node dependencies
-        run: npm ci --ignore-scripts
-        working-directory: .agents/conventions
-
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:
           dotnet-version: 10.0.x
@@ -95,14 +84,6 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-      - run: git submodule update --init --depth 1 .agents/conventions
-
-      # The leftovers tests run the mounted guard through node (LeftoversGuardDifferentialTests, MountedSelectorPick), and its workflow
-      # reader imports the mount's `yaml` package: an uninstalled mount makes it throw YamlMissingError. node itself is the runner's
-      # (the contract job relies on it too); --ignore-scripts because the mount's install needs none.
-      - name: Install the mounted conventions' node dependencies
-        run: npm ci --ignore-scripts
-        working-directory: .agents/conventions
 
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:
@@ -162,14 +143,6 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-      - run: git submodule update --init --depth 1 .agents/conventions
-
-      # The leftovers tests run the mounted guard through node (LeftoversGuardDifferentialTests, MountedSelectorPick), and its workflow
-      # reader imports the mount's `yaml` package: an uninstalled mount makes it throw YamlMissingError. node itself is the runner's
-      # (the contract job relies on it too); --ignore-scripts because the mount's install needs none.
-      - name: Install the mounted conventions' node dependencies
-        run: npm ci --ignore-scripts
-        working-directory: .agents/conventions
 
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:
@@ -236,7 +209,6 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-      - run: git submodule update --init --depth 1 .agents/conventions
 
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:
@@ -252,20 +224,10 @@ jobs:
             curl -fsS -o /dev/null http://127.0.0.1:5211/api/mcp/health && break
             sleep 2
           done
-          node .agents/conventions/tools/http-run.mjs --env local --target http://127.0.0.1:5211
+          npm run --prefix http suite
 
-      # Armed rather than warning: both routes are covered, so a third arriving without a request
-      # is a red build on the day it lands.
-      - name: Every route has a request
-        run: node .agents/conventions/tools/http-coverage.mjs --source src
-
-      - name: The post-deploy checklist is still well formed
-        run: node .agents/conventions/tools/post-deploy-check.mjs
-
-  # The plan lifecycle, enforced from the shared rules repository rather than four times over — the check
-  # reads markdown, not code, so one implementation serves every consumer (see .agents/conventions/README.md).
-  # Only that ONE submodule is fetched: `submodules: true` would drag every other one in for a markdown walk.
-  # Node is preinstalled on the runner, so a Rust repository pays no toolchain for this.
+  # Repository checks that need no build. The job's name is historical (it once checked the plan lifecycle) and is kept
+  # because it is a required status check on `main`.
   plans:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -274,11 +236,6 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Fetch the shared rules
-        run: git submodule update --init --depth 1 .agents/conventions
-
-      - name: Plan lifecycle
-        run: node .agents/conventions/tools/plan-lifecycle.mjs
       # The protection `main` is supposed to have is a FILE now — `.github/branch-protection.json` —
       # because branch protection is the one part of a repository's CI that is not IN the repository.
       # Nothing makes GitHub read it; what it buys is that the intent is reviewed, and that the drift
@@ -290,29 +247,13 @@ jobs:
       - name: Branch protection selftest
         run: node .github/scripts/branch-protection.mjs --selftest
 
-      # Every submodule pin must equal its remote's tip — "a rule change and the pin bumps are one
-      # task" is a check now, not a habit (see .agents/conventions/README.md, Editing discipline).
-      - name: Pin check
-        run: node .agents/conventions/tools/pin-check.mjs ${{ github.event_name == 'pull_request' && '--warn' || '' }}
-
-      # The Claude host adapter is present, wired and byte-identical to the family's reference: a session
-      # whose SessionStart hook is missing starts without this repository's rules (story 3.M of the
-      # conventions plan installed it, 2026-11-10).
-      - name: Adapter check
-        run: node .agents/conventions/tools/adapter-check.mjs
-
-      # The review-gate block is a shared rule; a copy of it in this repository is the drift the
-      # rule exists to prevent. The panel can only see a repo somebody opened in VS Code.
-      - name: Gate snippet
-        run: node .agents/conventions/tools/gate-snippet-check.mjs
-
-      # The root Directory.Build.rsp is really there and really says -nr:false. Measured on this
-      # family's machine: five sessions building at once held 72 MSBuild workers and 10.7 GB,
-      # because a worker busy in one build cannot be reused by another
-      # (see .agents/conventions/csharp/dotnet-build.md).
+      # The root Directory.Build.rsp is really there and really says -nr:false. Measured on a developer
+      # machine: five sessions building at once held 72 MSBuild workers and 10.7 GB, because a worker
+      # busy in one build cannot be reused by another.
       - name: Build flags
-        run: node .agents/conventions/tools/build-flags-check.mjs
-
+        run: |
+          grep -qE -- '^-nr:false[[:space:]]*$' Directory.Build.rsp ||
+            { echo "Directory.Build.rsp must hold a line that is exactly -nr:false"; exit 1; }
 
   # ---------------------------------------------------------------------------
   # The workflows themselves are code, and nothing checked them until now.

@@ -1,7 +1,7 @@
 namespace Mcp.Tests;
 
 /// <summary>Who THIS repository is, written outside the helper folder that is copied between repositories: the name of the solution file at
-/// the root, its token and its row of the rule's <c>## Tokens</c> table. A copy of the helper into another repository does not carry this
+/// the root, its token and the name the token stands for. A copy of the helper into another repository does not carry this
 /// file, and a copy of this file into another repository fails its first check (the solution's name).</summary>
 internal static class RepositoryIdentity
 {

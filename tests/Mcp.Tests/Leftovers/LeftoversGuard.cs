@@ -21,23 +21,21 @@ public sealed record GuardReport(int FilesScanned, IReadOnlyList<Finding> Findin
         : string.Join(Environment.NewLine, Findings.Select(f => f.ToString()));
 }
 
-/// <summary>The structural guard of <c>common/test-leftovers.md</c> §7 over this repository's tests, source, scripts and CI: red on
-/// every class below outside the helper, and red when it scanned nothing. A port of the SHAPE of the conventions' Node guard
-/// (<c>tools/leftovers-check.mjs</c>) to this repository's languages — with differences it states rather than hides:
+/// <summary>The structural guard of the test-leftovers contract (§7) over this repository's tests, source, scripts and CI: red on
+/// every class below outside the helper, and red when it scanned nothing. What it reads and what it does not:
 /// <list type="bullet">
 /// <item><c>owner-blind</c> in C# is a rule about the WORD (owner decision 3): the bare prefix word in any spelling — a literal, a glob,
 /// a character class, a regex, a bare word, a separator in another literal — outside <c>Owned.cs</c> is a finding unless an owner
 /// segment follows it, and any reference to <c>Owned.Prefix</c> or <c>Owned.LegacyPattern</c> outside this folder is one, so a
 /// constant cannot carry the prefix to a sweep. <c>Owned.TempRoot</c> outside this folder is a <c>raw-temp</c> finding. In scripts and
-/// workflows the class is judged by the SHIPPED classifier (<c>tools/lib/sweeper-scan.mjs</c> of the mounted conventions) started
-/// through <c>node</c> — not a port, so the guard and the machine scan can never disagree about a line.</item>
+/// workflows the same word rule applies, and an owner written as a pattern or a variable is an owner too.</item>
 /// <item>the container carve-out of rule §5 is NOT recognised: this repository starts no container, and a container command without
 /// the remove flag is a finding; a container that needs the carve-out re-opens this guard.</item>
 /// <item>the docker classes read one line at a time; a command continued with a backslash is judged line by line.</item>
 /// </list>
 /// Every detector word below is spelled in two pieces, and the guard scans ITS OWN files clean (its tests included): a test pins it. The
 /// work is split by what is read — <see cref="GuardFiles"/>, <see cref="GuardText"/>, <see cref="GuardDocker"/>, <see cref="GuardExemptions"/>,
-/// <see cref="GuardScripts"/>, <see cref="GuardTokens"/> — and every method is of cyclomatic complexity 4 at most (CA1502 fails the build).</summary>
+/// <see cref="GuardTokens"/> — and every method is of cyclomatic complexity 4 at most (CA1502 fails the build).</summary>
 public static class LeftoversGuard
 {
     /// <summary>The files the scan never reads: none. The guard's own tests spell their fixtures in pieces, as every other file does, and
@@ -55,14 +53,13 @@ public static class LeftoversGuard
 
     /// <summary>The files that may spell the word in pieces, so the folded reading (<see cref="GuardLiterals"/>: joined literals, decoded
     /// escapes, single-character classes, pieces of the word) is not applied to them: the helper that owns the prefix, the guard that
-    /// holds the detector words, and the two files that build the guard's break-it fixtures out of the word. Pinned by a test; a fifth
+    /// holds the detector words, and the file that builds the guard's break-it fixtures out of the word. Pinned by a test; a fourth
     /// file is a decision, not a convenience. Everything else names the word through <c>Owned</c> (a constant) or not at all.</summary>
     internal static IReadOnlyList<string> FoldingAllowances { get; } =
     [
         HelperFile,
         "tests/Mcp.Tests/Leftovers/LeftoversGuard.cs",
         "tests/Mcp.Tests/Leftovers/LeftoversGuardTests.cs",
-        "tests/Mcp.Tests/Leftovers/LeftoversGuardScriptsTests.cs",
     ];
 
     private static Regex Rx(string pattern, RegexOptions options = RegexOptions.None) => new(pattern, options | RegexOptions.CultureInvariant);
@@ -124,6 +121,10 @@ public static class LeftoversGuard
     /// <summary>The owner environment variables (<c>TESTSTODELETE_RUN</c>): the word in upper case, an underscore, upper-case letters.</summary>
     private static readonly Regex EnvironmentUse = Rx("^" + Word.ToUpperInvariant() + "_[A-Z]+(?![A-Za-z0-9])");
 
+    /// <summary>What may also follow the word in a script or a workflow: a separator, then an owner segment written as a pattern
+    /// or a variable (<c>-[uw][0-9]</c>, <c>-u\d</c>, <c>-${owner}</c>, <c>-$OWNER</c>).</summary>
+    private static readonly Regex OwnerPatternAfterWord = Rx(@"^(?:[-_]|\[[-_]{1,2}\])(?:\[uw\](?:[0-9]|\[0-9\]|\\{1,4}d|\$|\{)|[uw](?:\[0-9\]|\\{1,4}d|\$|\{)|\$|\{)", RegexOptions.IgnoreCase);
+
     private static readonly Regex SecondSegment = Rx("^[a-z0-9]+", RegexOptions.IgnoreCase);
     private static readonly Regex OwnerGrammar = Rx(@"^[uw][0-9]{1,10}\z", RegexOptions.IgnoreCase);
     private static readonly Regex EnvironmentName = Rx("^" + Word.ToUpperInvariant() + @"_[A-Z]+\z");
@@ -137,43 +138,21 @@ public static class LeftoversGuard
     private static readonly Regex TempFolderLiteral = Rx(@"(?<![\w.-])/(?:var/)?tmp(?![\w-])");
 
     /// <summary>Scan <paramref name="repoRoot"/>: <see cref="GuardReport"/> with the number of files read and every finding. Pure
-    /// apart from reading files and, when the tree holds a script or a workflow, starting <paramref name="node"/> ONCE to run the
-    /// mounted conventions' classifier (read from <paramref name="mountRoot"/>, default the scanned root). A root that does not
-    /// exist scans nothing; it does not throw.</summary>
-    public static GuardReport Scan(string repoRoot, string? mountRoot = null, string node = "node")
+    /// apart from reading files. A root that does not exist scans nothing; it does not throw.</summary>
+    public static GuardReport Scan(string repoRoot)
     {
         var findings = new List<Finding>();
-        List<ScriptFile> scripts = [];
         var scanned = 0;
         foreach (var source in GuardFiles.Discover(repoRoot))
         {
-            ScanFile(source, findings, scripts);
+            findings.AddRange(ScanText(source, File.ReadAllText(source.Absolute, Encoding.UTF8)));
             scanned++;
         }
 
-        findings.AddRange(ClassifiedScripts(scripts, mountRoot ?? repoRoot, node));
         return new GuardReport(scanned, [.. findings.OrderBy(f => f.File, StringComparer.Ordinal).ThenBy(f => f.Line).ThenBy(f => f.Class, StringComparer.Ordinal)]);
     }
 
-    /// <summary>One file read, scanned and let go: its text is not kept past this call. Only a script or a workflow keeps anything —
-    /// its lines, split once, for the classifier's line numbers — so the memory of a scan is the scripts' lines, not the whole tree's text.</summary>
-    private static void ScanFile(SourceFile source, List<Finding> findings, List<ScriptFile> scripts)
-    {
-        var text = File.ReadAllText(source.Absolute, Encoding.UTF8);
-        findings.AddRange(ScanText(source, text));
-        if (source.IsJudgedByClassifier) scripts.Add(new ScriptFile(source, GuardText.SplitLines(text)));
-    }
-
-    /// <summary>The shipped classifier over the scripts and workflows of the scan (started once, only when there are any).</summary>
-    private static List<Finding> ClassifiedScripts(List<ScriptFile> scripts, string mountRoot, string node) =>
-        scripts.Count == 0 ? [] : GuardScripts.Classify(scripts, mountRoot, node);
-
-    /// <summary>The token checks (class <c>token</c>): see <see cref="GuardTokens"/>.</summary>
-    /// <param name="rule">the name of the rule file <paramref name="ruleText"/> was read from — every message names it.</param>
-    public static IReadOnlyList<Finding> TokenFindings(string ruleText, string token, string identity, string rule) => GuardTokens.TokenFindings(ruleText, token, identity, rule);
-
-    public static IReadOnlyList<Finding> RegisteredTokenFindings(string repoRoot, string token, string identity) => GuardTokens.RegisteredTokenFindings(repoRoot, token, identity);
-
+    /// <summary>The one-constant check (class <c>token</c>): see <see cref="GuardTokens"/>.</summary>
     public static IReadOnlyList<Finding> ConstantFindings(string repoRoot, string token) => GuardTokens.ConstantFindings(repoRoot, token);
 
     // ---- one file ----------------------------------------------------------------------------------------------------------
@@ -197,7 +176,8 @@ public static class LeftoversGuard
                 .Select(g => new Finding(source.Relative, number, g.Key, string.Join(", ", g.Select(h => $"`{h.Text}`").Distinct())));
 
     private static IEnumerable<(string Class, string Text)> LineHits(SourceFile source, string line, bool containerScoped) =>
-        HitsOutsideSource(source, line, containerScoped).Concat(Tag("legacy-name", LegacyNameHits(line))).Concat(HitsOfCSharp(source, line)).Concat(HitsOfFoldedLiterals(source, line));
+        HitsOutsideSource(source, line, containerScoped).Concat(Tag("legacy-name", LegacyNameHits(line))).Concat(HitsOfCSharp(source, line)).Concat(HitsOfFoldedLiterals(source, line))
+            .Concat(HitsOfScripts(source, line));
 
     private static IEnumerable<(string Class, string Text)> Tag(string cls, IEnumerable<string> texts) => texts.Select(text => (cls, text));
 
@@ -217,6 +197,13 @@ public static class LeftoversGuard
         source.Kind is SourceKind.Tests or SourceKind.Source
             ? Tag("owner-blind", OwnerBlindHits(source, line)).Concat(Tag("raw-temp", TempRootHits(source, line)))
             : [];
+
+    /// <summary>The bare prefix in a script or a workflow.</summary>
+    private static IEnumerable<(string Class, string Text)> HitsOfScripts(SourceFile source, string line) =>
+        source.Kind is SourceKind.Script or SourceKind.Workflow ? Tag("owner-blind", ScriptWordHits(line)) : [];
+
+    private static IEnumerable<string> ScriptWordHits(string line) =>
+        WordAnywhere.Matches(line).Where(m => !OwnerPatternAfterWord.IsMatch(line[(m.Index + m.Length)..])).Select(m => BareWord(line, m)).OfType<string>();
 
     /// <summary>The same two classes over the line READ AS THE COMPILER READS IT (<see cref="GuardLiterals"/>): a word or a temp root that is
     /// spelled with an escape, in pieces joined by <c>+</c> or <c>string.Concat</c>, in a one-character class, or only as a piece of the
@@ -249,11 +236,10 @@ public static class LeftoversGuard
 
     // ---- shared-store ----------------------------------------------------------------------------------------------------------
 
-    /// <summary>The first shared-store pattern that hits the line, by its FIRST match (one hit per line, as the shipped guard counts — the same
-    /// contract as the Node guard's <c>sharedStoreHit</c>); a named drop or truncate of an owner-form name is not one. With
+    /// <summary>The first shared-store pattern that hits the line, by its FIRST match (one hit per line); a named drop or truncate of an owner-form name is not one. With
     /// <paramref name="containerScoped"/> (a valid <c>container-scoped</c> marker on the line or the one above, rule §6 (b)) a line whose every
     /// shared-store match is the container's own teardown (<see cref="IsContainerTeardown"/>) has no hit; on any other line that has a hit the one reported is the
-    /// first match that is NOT a teardown, read over ALL matches as the Node guard does (a line with a teardown and a reset names the reset; a marked
+    /// first match that is NOT a teardown, read over ALL matches (a line with a teardown and a reset names the reset; a marked
     /// line is verified whole, so a reset that the unmarked first-match reading would miss behind an owner-form name is found).</summary>
     private static IEnumerable<string> SharedStoreHits(string line, bool containerScoped)
     {
@@ -266,7 +252,7 @@ public static class LeftoversGuard
         SharedStore.SelectMany(s => s.Pattern.Matches(line).Where(m => IsStoreHit(m, s.Named))).Select(m => m.Value.Trim());
 
     /// <summary>Is EVERY shared-store match on the line (all of them, not the first of each pattern) a container's own teardown — and is there at
-    /// least one? A teardown beside a reset on one line clears nothing. As the Node guard's <c>isContainerTeardown</c>.</summary>
+    /// least one? A teardown beside a reset on one line clears nothing.</summary>
     private static bool IsContainerTeardown(string line)
     {
         var hits = StoreMatches(line).ToList();

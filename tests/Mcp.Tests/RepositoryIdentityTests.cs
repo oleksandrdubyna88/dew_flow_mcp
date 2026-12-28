@@ -5,7 +5,7 @@ using Xunit;
 namespace Mcp.Tests;
 
 /// <summary>The token file is copied from repository to repository, so its own row proves nothing: a copy that kept another repository's
-/// <c>OwnedToken.cs</c> would register ITS token against ITS row and pass every check made from inside the folder. This repository's identity
+/// <c>OwnedToken.cs</c> would carry ITS token and ITS row and pass every check made from inside the folder. This repository's identity
 /// is read from outside it — the solution file's name — and the token file is checked against that.</summary>
 public sealed class RepositoryIdentityTests
 {
@@ -16,9 +16,9 @@ public sealed class RepositoryIdentityTests
     }
 
     [Fact]
-    public void The_registered_row_of_this_repositorys_token_names_this_repository_by_the_outside_identity()
+    public void The_token_is_of_the_token_grammar_and_not_of_the_owner_grammar()
     {
-        LeftoversGuard.RegisteredTokenFindings(RepositoryRoot.Path, RepositoryIdentity.Token, RepositoryIdentity.Row).Should().BeEmpty();
+        OwnedToken.RepoToken.Should().MatchRegex("^[a-z0-9]{2,12}$").And.NotMatchRegex("^[uw][0-9]{1,10}$");
     }
 
     [Theory]

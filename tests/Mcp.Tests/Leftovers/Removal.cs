@@ -2,7 +2,7 @@ namespace Mcp.Tests.Leftovers;
 
 /// <summary>Teardown by the run's own EXACT path (never by the prefix), five tries 100 ms apart, never throwing: it runs in
 /// <c>Dispose</c>, where a throw would hide the test's own failure. The folder goes first, its claim last, so what cannot
-/// be removed stays prefixed AND claimed and ONE warning names it — the start-of-run sweep and the janitor can still judge
+/// be removed stays prefixed AND claimed and ONE warning names it — the start-of-run sweep can still judge
 /// it by its owner. It never asks who owns what: the run removes its own exact path, whoever the kernel says owns it. On macOS it first
 /// requires the layout self-test to hold (<see cref="DarwinLayout.Require"/>), because the entry is read by identity.</summary>
 internal static class Removal

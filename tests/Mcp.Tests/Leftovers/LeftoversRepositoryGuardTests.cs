@@ -11,7 +11,7 @@ public sealed class LeftoversRepositoryGuardTests
     [Fact]
     public void This_repository_passes_the_guard()
     {
-        var report = LeftoversGuard.Scan(RepositoryRoot.Path, RepositoryRoot.Path);
+        var report = LeftoversGuard.Scan(RepositoryRoot.Path);
 
         report.FilesScanned.Should().BeGreaterThan(0, report.Describe(RepositoryRoot.Path));
         report.Findings.Should().BeEmpty(Environment.NewLine + report.Describe(RepositoryRoot.Path));

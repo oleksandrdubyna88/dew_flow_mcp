@@ -1,7 +1,5 @@
 # Post-deploy checks — dew_flow_mcp
 
-Per [`.agents/conventions/common/release-deploy.md`](.agents/conventions/common/release-deploy.md) (section "Post-deploy checks").
-
 This server is not deployed to anything: it is **installed and run** — as an HTTP/SSE endpoint a
 runtime connects to, or as a subprocess a runtime spawns. So "prod" here is the process an operator
 actually has running, and the list is run at every release against it. That is the rule's second row,
@@ -29,7 +27,9 @@ dotnet run --project src/Mcp.Host -- --print-surface
 export EXPECTED_COMMIT=$(git rev-parse --short HEAD)
 export EXPECTED_TOOLS_HASH=<toolsHash from the line above>
 
-node .agents/conventions/tools/post-deploy-check.mjs --target http://127.0.0.1:5211
+export TARGET=http://127.0.0.1:5211
+# then run each `auto` command of the table above, one by one; exit code 0 is a pass
+# (inside a table cell `\|` stands for `|`: type it as a plain `|`)
 ```
 
 Without them item 2 compares against a value that cannot occur and item 3 against `undefined`, so

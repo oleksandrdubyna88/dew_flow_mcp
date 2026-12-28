@@ -2,8 +2,7 @@ using Xunit;
 
 namespace Mcp.Tests.Leftovers;
 
-/// <summary>A pid that no process can have — what a test uses when it needs a DEAD owner. A port of
-/// <c>unmatchable-pid.mjs</c> of the conventions.
+/// <summary>A pid that no process can have — what a test uses when it needs a DEAD owner.
 ///
 /// <para>Never the pid of a child that was started, killed and awaited: the OS hands that number to the next process
 /// (measured on Windows by the Node helper, one run in fifteen). A pid the query can never match is dead for the

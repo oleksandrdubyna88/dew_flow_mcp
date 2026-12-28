@@ -1,6 +1,5 @@
-// Owned test resources: the C# encoding of `common/test-leftovers.md` §1–§3 for this repository, in the shape of the
-// conventions' Node helper (`tools/lib/owned.mjs`) — the same names where C# allows, the same order, the same
-// three-valued answers.
+// Owned test resources: the C# encoding of the test-leftovers contract's §1–§3 for this repository — its names, its
+// order, its three-valued answers.
 //
 // What it owns. Every scratch folder a test here makes goes through `OwnedDir.Create` / `OwnedScope.Dir`: the name comes
 // from one constant (`OwnedToken.RepoToken`, rule §1) behind the caller's owner token (`u<uid>`, or `w<digits>` on
@@ -15,7 +14,7 @@
 //
 // Why teardown never throws. It runs inside `Dispose`, where a throw would replace the test's own failure with a
 // cleanup failure and hide the real one. Each step has its own `try/catch`; when a folder cannot be removed it stays
-// prefixed AND claimed and ONE warning line names it, so the next run's sweep (and the janitor) can still judge it by its
+// prefixed AND claimed and ONE warning line names it, so the next run's sweep can still judge it by its
 // owner. A half-removed, unclaimed folder is the one outcome never produced: the folder goes first, its claim last.
 //
 // Where the owner lives (rule §3). Never inside the folder — a test that makes a repository at the folder must see

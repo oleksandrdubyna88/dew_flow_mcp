@@ -155,8 +155,7 @@ a consumer compares the string it was given rather than re-deriving it.
 
 ### Nothing unattended fails silently
 
-The mission is 24/7 operation, so the rules from
-[`.agents/conventions/common/reliability.md`](../.agents/conventions/common/reliability.md) are
+The mission is 24/7 operation, so these reliability rules are
 structural here: every wait has a ceiling (above), a detached task ends in a catch-all that LOGS (the
 spool writer), client numbers are range-checked before arithmetic (the read window), and `/health`
 computes from live state so a component that died at 03:00 is visible to whatever polls at 03:05.
@@ -240,48 +239,37 @@ discover by deploying first.
 `.github/workflows/ci.yml` builds the solution in Release and runs the test executable. Tests are run as
 an executable, never through `dotnet test` (xUnit v3 on Microsoft Testing Platform has no VSTest host).
 
-Local runs follow the shared rule `common.local-cpu-budget` (2026-10-11): at most 8 test threads, set in
-`tests/Mcp.Tests/xunit.runner.json` and copied to the output, and lowered CPU priority through
-`.agents/conventions/tools/low-priority.mjs`. CI is exempt and unchanged. `LocalCpuBudgetTests` checks four things:
+Local runs take at most 8 test threads (2026-10-11), set in `tests/Mcp.Tests/xunit.runner.json` and copied to the
+output, and are started at lowered CPU priority by hand (`nice -n 19`). CI is exempt and unchanged.
+`LocalCpuBudgetTests` checks three things:
 
 - the config and its Content item;
 - the copy the running suite actually read;
-- the documented commands;
 - an observed peak: nine probe classes meet in one gauge and fail if nine ever ran at once. Uncapped, all nine
   failed (measured before the config existed).
 
 **Test leftovers.** Every scratch folder a test makes comes from one helper, `tests/Mcp.Tests/Leftovers`, and is named
-`testsToDelete-<owner>-mcp-<what>-<id>` with a sibling `.owner` claim written first (shared rule `common/test-leftovers.md`).
+`testsToDelete-<owner>-mcp-<what>-<id>` with a sibling `.owner` claim written first.
 Each test class owns an `OwnedScope` that xUnit disposes after the test. A start-of-run sweep (an assembly fixture) collects a
 killed run's folders under two keys only — scope and a `gone` owner — older than 10 minutes, by identity; an end-of-run
 audit in the same fixture's `DisposeAsync` makes a run that leaves a folder it claimed a red run (the CI step "The audit fails
 a run that leaves a claimed folder" runs `LeftoversSelfTest` under `MCP_LEFTOVERS_SELFTEST` and asserts exactly that); a guard
-test over `tests/`, `src/`, the scripts and the workflows is red on each of the rule's eight classes, on a token that is not
-this repository's registered row, and on a scan of nothing. Every CI job fetches the `.agents/conventions` submodule
-(the tests read the mounted rule), and `build-test-windows` runs the same executable on Windows. The host-wide janitor,
-`bash .agents/conventions/tools/janitor.sh --token mcp --dry-run`, is run by hand on a machine that stopped running these
-tests (Git for Windows' bash on Windows, never WSL's; forced dry-run there; `would run:` on stdout; exit 0 clean, 3 something
-skipped, 1 a failed listing, 2 usage). Detail: [module_tests.md](module_tests.md).
+test over `tests/`, `src/`, the scripts and the workflows is red on each of its eight classes, on a token constant written
+twice, and on a scan of nothing. `build-test-windows` runs the same executable on Windows, and `build-test-macos` on
+macOS. Detail: [module_tests.md](module_tests.md).
 
-### Agent instructions (the shared rules and the Claude adapter)
+### Agent instructions
 
-The family's shared rules are the `dew_flow_conventions` submodule at `.agents/conventions`, pinned at its
-`release`. They are read through its resolver (`.agents/conventions/tools/rules.mjs`), as `AGENTS.md` and
-`.agents/conventions/ENTRY.md` say. This repository's own instructions are `.agents/PROJECT.md`, and the root
-`CLAUDE.md` is only `@AGENTS.md`. The mount moved there from `.claude/rules/shared` on 2026-11-10 (story 3.M of the
-conventions rollout plan).
+This repository's instructions are its own: `AGENTS.md` names `.agents/PROJECT.md`, and the root `CLAUDE.md` is only
+`@AGENTS.md`. Tasks are tracked as GitHub issues. There is no shared-rules submodule.
 
-Claude Code gets its rules through the **adapter** in `.claude/`: five hook files, byte-identical to the release's
-`settings/hooks`, registered in `.claude/settings.json`, whose permissions are the family template's.
-- `load-instructions.mjs` (SessionStart) puts the resolver's every-task rules into the session, or says
-  INCOMPLETE, with the restore commands, when the mount is missing.
+Claude Code's settings in `.claude/settings.json` register three hooks:
 - `ensure-user-guard.mjs` (SessionStart) installs the user-level subagent-model guard into `~/.claude`.
 - `build-flags.mjs` (PreToolUse on Bash/PowerShell) refuses a .NET build without `-m:4`.
 - `subagent-model.mjs` (PreToolUse on Agent/Task) refuses a subagent launch without a model alias.
 
-The hooks are the conventions repository's code, and its own tests cover them. CI's plans job runs `adapter-check`,
-which fails when a copy drifts or a registration is missing, and `pin-check`, which fails when the pin lags `release`.
-A pin bump recopies the hooks.
+The `plans` CI job (a required check; the name is historical) runs the branch protection selftest and checks that
+`Directory.Build.rsp` says `-nr:false`.
 
 ### Public presentation
 

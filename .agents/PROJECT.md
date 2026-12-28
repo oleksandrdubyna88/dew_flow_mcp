@@ -1,12 +1,7 @@
----
-requires: ["README.md","research/architecture.md"]
----
 # Claude Code — Project Rules for dew_flow_mcp
 
-These rules apply to all code in this repository and override Claude's defaults. The family-wide
-doctrine lives in [.agents/conventions](conventions) (a submodule of
-`dew_flow_conventions`) — this file carries only what is specific to THIS repository, deliberately:
-a copied rule is a mirror that drifts.
+These rules apply to all code in this repository and override Claude's defaults. The repository is
+self-contained: a fresh clone needs no submodule and no shared rule set.
 
 ## Project Overview
 
@@ -25,16 +20,16 @@ is the cautionary example. **Read first:** [README.md](../README.md), then
 ## Commands
 
 ```bash
-# Local builds and test runs are capped and lowered (shared rule common.local-cpu-budget): at most 8
-# test threads (tests/Mcp.Tests/xunit.runner.json), BelowNormal (Windows) / nice 19, through the mount's wrapper.
+# Local builds and test runs are capped and lowered: at most 8 test threads
+# (tests/Mcp.Tests/xunit.runner.json), and a lowered priority (nice -n 19, or BelowNormal on Windows).
 
-# Build (-m:4 per csharp.dotnet-build)
-node .agents/conventions/tools/low-priority.mjs dotnet build dew_flow_mcp.slnx -c Debug -m:4
+# Build (-m:4 bounds MSBuild's workers; Directory.Build.rsp turns node reuse off)
+nice -n 19 dotnet build dew_flow_mcp.slnx -c Debug -m:4
 
 # Run tests — ALWAYS via the test project's executable, NEVER `dotnet test`
 # (xUnit v3 / Microsoft Testing Platform: there is no VSTest testhost, so `dotnet test` aborts)
-node .agents/conventions/tools/low-priority.mjs ./tests/Mcp.Tests/bin/Debug/net10.0/Mcp.Tests.exe
-node .agents/conventions/tools/low-priority.mjs ./tests/Mcp.Tests/bin/Debug/net10.0/Mcp.Tests.exe --filter-class "*WorkspaceToolTests"
+nice -n 19 ./tests/Mcp.Tests/bin/Debug/net10.0/Mcp.Tests            # Mcp.Tests.exe on Windows
+nice -n 19 ./tests/Mcp.Tests/bin/Debug/net10.0/Mcp.Tests --filter-class "*WorkspaceToolTests"
 
 # Run the server
 dotnet run --project src/Mcp.Host                        # HTTP/SSE, the default
@@ -77,5 +72,4 @@ dotnet run --project src/Mcp.Host -- --print-surface     # what this build adver
 - [ ] `dotnet build dew_flow_mcp.slnx` — 0 warnings (warnings are errors here).
 - [ ] The test executable runs green; new behaviour has tests; a fix has a test watched failing first.
 - [ ] A wire or sandbox change carried its documentation (telemetry_v0_wire.md / SECURITY.md) with it.
-- [ ] Any plan the work finished was promoted with its deviations recorded
-      (`node .agents/conventions/tools/plan-lifecycle.mjs` is CI's check).
+- [ ] The task is a GitHub issue of this repository, and the pull request refers to it. No new plan or todo files.

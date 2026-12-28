@@ -15,9 +15,6 @@ internal sealed record SourceFile(string Relative, string Absolute, SourceKind K
 {
     public string Extension => Path.GetExtension(Relative).ToLowerInvariant();
 
-    /// <summary>Scripts and workflows are judged by the shipped classifier as well.</summary>
-    public bool IsJudgedByClassifier => Kind is SourceKind.Script or SourceKind.Workflow;
-
     /// <summary>The languages with <c>/* … */</c> comments and string literals the walk must respect.</summary>
     public bool HasBlockComments => Extension is ".cs" or ".mjs" or ".js" or ".cjs";
 }
@@ -44,7 +41,7 @@ internal static class GuardFiles
     }
 
     /// <summary>Every file below <paramref name="dir"/>, except under a folder named <c>bin</c>, <c>obj</c>, <c>node_modules</c>,
-    /// <c>.git</c>, <c>.claude</c> (the mounted conventions are another repository), <c>.http-artifacts</c> or <c>logs</c>. A link to
+    /// <c>.git</c>, <c>.claude</c>, <c>.agents</c> (agent configuration), <c>.http-artifacts</c> or <c>logs</c>. A link to
     /// a folder is not entered.</summary>
     internal static IEnumerable<string> Walk(string dir) =>
         Directory.EnumerateFiles(dir).Concat(Directory.EnumerateDirectories(dir).Where(Enterable).SelectMany(Walk));
