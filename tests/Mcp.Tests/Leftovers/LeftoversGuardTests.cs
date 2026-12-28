@@ -1,14 +1,12 @@
-using System.Diagnostics;
 using FluentAssertions;
 using Xunit;
 
 namespace Mcp.Tests.Leftovers;
 
-/// <summary>The guard of rule §7 over this repository's tests, scripts and CI (S4 scenarios 3-6). THIS FILE IS SCANNED LIKE ANY OTHER:
+/// <summary>The guard of rule §7 over this repository's tests, scripts and CI (scenarios 3-6). THIS FILE IS SCANNED LIKE ANY OTHER:
 /// the violations it carries as fixture strings are spelled in pieces (<see cref="Fx"/>, and the prefix word is the variable
 /// <c>P</c>), so the guard reads none of them as the word, and a test pins that the exclusion list stays empty. Every
-/// tree is written at run time into a private <see cref="OwnedDir"/>; the scripts in it are judged by the SHIPPED classifier
-/// through the real mount, so each expected count is what the mount's own scan prints for the same text.</summary>
+/// tree is written at run time into a private <see cref="OwnedDir"/>.</summary>
 public sealed class LeftoversGuardTests : IDisposable
 {
     private static readonly string P = "testsTo" + "Delete";
@@ -35,7 +33,7 @@ public sealed class LeftoversGuardTests : IDisposable
         FoldedLiteralRows(Add);
         ScriptRows(Add);
 
-        // The marker and shared-store scenarios live in one table, GuardScenarios, which the differential test against the mounted Node guard reads too.
+        // The marker and shared-store scenarios live in one table, GuardScenarios.
         foreach (var scenario in GuardScenarios.All) d.Add(scenario.Id, scenario.File, scenario.Text, scenario.Expected);
 
         return d;
@@ -75,7 +73,7 @@ public sealed class LeftoversGuardTests : IDisposable
         Add("docker r§un without --rm", ".github/workflows/w.yml", "      - run: docker r§un -d img", "docker-run");
         Add("docker r§un --rm owner-form name", ".github/workflows/w.yml", $"      - run: docker r§un --rm --na§me {P}-u1000-mcp-x-abc123 img", "");
         Add("docker r§un --rm unowned name", ".github/workflows/w.yml", "      - run: docker r§un --rm --na§me cache img", "docker-name");
-        Add("docker r§un --rm legacy name", ".github/workflows/w.yml", $"      - run: docker r§un --rm --na§me {P}-mcp-x-abc123 img", "docker-name,legacy-name");
+        Add("docker r§un --rm legacy name", ".github/workflows/w.yml", $"      - run: docker r§un --rm --na§me {P}-mcp-x-abc123 img", "docker-name,legacy-name,owner-blind");
         Add("docker name is a whole expansion", "a.sh", "docker r§un --rm --na§me \"${name}\" img", "");
         Add("docker name is a command substitution", "a.sh", "docker r§un --rm --na§me \"$(mk name)\" img", "");
         Add("docker name default that is not an owner form", "a.sh", "docker r§un --rm --na§me \"${NAME:-cache}\" img", "docker-name");
@@ -174,7 +172,7 @@ public sealed class LeftoversGuardTests : IDisposable
         Add("an owner-form regex", "tests/X/A.cs", $"var r = new Regex(\"^{Lower}[-_]u1000[-_]\");", "");
         Add("the owner environment variable in a call", "tests/X/A.cs", "var v = Environment.GetEnvironmentVariable(\"TESTSTODELETE_RUN\");", "");
         Add("a lower-case environment name is not the variable", "tests/X/A.cs", $"var v = \"{Lower}_run\";", "legacy-name,owner-blind");
-        Add("the bare word in a script is the classifier's, not the C# rule's", "a.sh", $"echo {P}", "");
+        Add("the bare word in a script", "a.sh", $"echo {P}", "owner-blind");
     }
 
     /// <summary>The guard reads a literal the way the compiler does; Owned.TempRoot outside the helper.</summary>
@@ -216,25 +214,24 @@ public sealed class LeftoversGuardTests : IDisposable
         Add("a commented Owned.TempRoot", "tests/X/A.cs", "// var root = Owned.TempRoot();", "");
     }
 
-    /// <summary>Scripts, judged by the shipped classifier through node.</summary>
+    /// <summary>Scripts and workflows: the bare word is a finding unless an owner follows it, written as digits, a pattern or a variable.</summary>
     private static void ScriptRows(Action<string, string, string, string> Add)
     {
-        // scripts, judged by the shipped classifier through node
         Add("sh rm -rf glob", "a.sh", $"rm -rf \"$TMPDIR\"/{P}-*", "owner-blind");
         Add("sh find -name class", "a.sh", $"find /tmp -name '{Lower}[-_]*' -delete", "owner-blind");
         Add("sh a bare u glob", "a.sh", $"rm -rf /tmp/{P}-u*", "legacy-name,owner-blind");
-        Add("sh a quoted owner reads as broad: the quote is not an owner start (the plan expected 0)", "a.sh", $"rm -rf /tmp/{P}-\"$OWNER\"-*", "owner-blind");
+        Add("sh a quoted owner reads as broad: the quote is not an owner start", "a.sh", $"rm -rf /tmp/{P}-\"$OWNER\"-*", "owner-blind");
         Add("sh a bare variable owner", "a.sh", $"rm -rf /tmp/{P}-$OWNER-*", "");
         Add("sh a braced owner", "a.sh", $"rm -rf /tmp/{P}-${{OWNER}}-*", "");
-        Add("sh a literal first segment that no owner can start with", "a.sh", $"rm -rf /tmp/{P}-conventions-*", "legacy-name");
+        Add("sh a literal first segment that is not an owner", "a.sh", $"rm -rf /tmp/{P}-conventions-*", "legacy-name,owner-blind");
+        Add("sh an owner class", "a.sh", $"ls | grep '{P}-[uw][0-9]'", "");
+        Add("ps1 an owner class", "b.ps1", $"$_ -match '{P}-[uw]\\d'", "");
         Add("sh a variable held on another line", "a.sh", $"P='{P}-'\necho x\nrm -rf \"$P\"*", "owner-blind");
         Add("mjs a const held on another line and removed", ".github/scripts/a.mjs", $"const P = \"{P}-\";\nfor (const n of names) fs.rmSync(P + n);", "owner-blind");
-        Add("mjs a glob built by concatenation is a documented limit of the shipped tracer", ".github/scripts/a.mjs", $"const P = \"{P}-\";\nconst hits = glob(P + \"*\");", "");
         Add("ps1 a variable held on another line", "b.ps1", $"$P = \"{P}-\"\nRemove-Item \"$P*\"", "owner-blind");
         Add("py a variable held on another line and removed", "c.py", $"P = \"{P}-\"\nfor n in names: shutil.rmtree(P + n)", "owner-blind");
-        Add("py a glob built by concatenation is a documented limit of the shipped tracer", "c.py", $"P = \"{P}-\"\nglob.glob(P + \"*\")", "");
         Add("workflow run block", ".github/workflows/w.yml", $"      - run: rm -rf /tmp/{P}-*", "owner-blind");
-        Add("a name, not a pattern", "a.sh", $"echo \"{P}-u1000-mcp-x-abc123\"", "");
+        Add("an owner-form name, not a pattern", "a.sh", $"echo \"{P}-u1000-mcp-x-abc123\"", "");
         Add("a script comment is not read", "a.sh", $"# rm -rf /tmp/{P}-*", "");
     }
 
@@ -245,7 +242,7 @@ public sealed class LeftoversGuardTests : IDisposable
     {
         var root = Tree((file, text));
 
-        var report = LeftoversGuard.Scan(root, RepositoryRoot.Path);
+        var report = LeftoversGuard.Scan(root);
 
         report.FilesScanned.Should().Be(1, id);
         Classes(report).Should().Be(expected, $"{id}: {Show(report)}");
@@ -261,7 +258,7 @@ public sealed class LeftoversGuardTests : IDisposable
     {
         var root = Tree(("tests/X/A.cs", $"// {Marker} container-scoped — {reason}\nvar a = 1;"));
 
-        var finding = LeftoversGuard.Scan(root, RepositoryRoot.Path).Findings.Should().ContainSingle().Subject;
+        var finding = LeftoversGuard.Scan(root).Findings.Should().ContainSingle().Subject;
 
         finding.Class.Should().Be("exemption");
         finding.Line.Should().Be(1);
@@ -273,7 +270,7 @@ public sealed class LeftoversGuardTests : IDisposable
     {
         var root = Tree(("tests/X/A.cs", $"// {Marker} container-scope — the per-test databases live and die with the PostgresFixture\nvar a = 1;"));
 
-        LeftoversGuard.Scan(root, RepositoryRoot.Path).Findings.Should().ContainSingle().Which.Text.Should().Contain("unknown class `container-scope`");
+        LeftoversGuard.Scan(root).Findings.Should().ContainSingle().Which.Text.Should().Contain("unknown class `container-scope`");
     }
 
     [Fact]
@@ -281,7 +278,7 @@ public sealed class LeftoversGuardTests : IDisposable
     {
         var root = Tree(("a.sh", $"# {Marker} container-scoped — the per-test databases live and die with the PostgresFixture container\npsql -c 'DR§OP DATABASE a; TRUN§CATE TABLE users'\n"));
 
-        var finding = LeftoversGuard.Scan(root, RepositoryRoot.Path).Findings.Should().ContainSingle().Subject;
+        var finding = LeftoversGuard.Scan(root).Findings.Should().ContainSingle().Subject;
 
         finding.Class.Should().Be("shared-store");
         finding.Text.Should().Contain(Fx("TRUN§CATE")).And.NotContain(Fx("DR§OP"), "the first hit that is not a teardown is what is reported");
@@ -292,18 +289,18 @@ public sealed class LeftoversGuardTests : IDisposable
     {
         var root = Tree(("a.sh", $"# {Marker} container-scoped — the per-test databases live and die with the PostgresFixture container\nredis-cli FLUSH§DB; redis-cli FLUSH§ALL\n"));
 
-        var finding = LeftoversGuard.Scan(root, RepositoryRoot.Path).Findings.Should().ContainSingle().Subject;
+        var finding = LeftoversGuard.Scan(root).Findings.Should().ContainSingle().Subject;
 
         finding.Class.Should().Be("shared-store");
         finding.Text.Should().Be("`" + Fx("FLUSH§ALL") + "`");
     }
 
     [Fact]
-    public void The_refusal_of_a_container_scoped_marker_without_an_owner_has_the_node_guards_sentence()
+    public void The_refusal_of_a_container_scoped_marker_without_an_owner_says_what_is_missing()
     {
         var root = Tree(("tests/X/A.cs", $"// {Marker} container-scoped — the per-test databases live and die with\nvar a = 1;"));
 
-        LeftoversGuard.Scan(root, RepositoryRoot.Path).Findings.Should().ContainSingle().Which.Text.Should().Be(
+        LeftoversGuard.Scan(root).Findings.Should().ContainSingle().Which.Text.Should().Be(
             "the exemption of `container-scoped` must name what it lives and dies with: `lives and dies with` or `live and die with`, then an optional article and an owner of two characters or more that is not an article and does not start with an article followed by punctuation (`the PostgresFixture container`, not `the-fixture`)");
     }
 
@@ -312,7 +309,7 @@ public sealed class LeftoversGuardTests : IDisposable
     {
         var root = Tree(("tests/X/A.cs", "var a = 1;\nvar b = 2;\nvar t = Path.GetTemp§Path();\n"));
 
-        var finding = LeftoversGuard.Scan(root, RepositoryRoot.Path).Findings.Should().ContainSingle().Subject;
+        var finding = LeftoversGuard.Scan(root).Findings.Should().ContainSingle().Subject;
 
         finding.File.Should().Be("tests/X/A.cs");
         finding.Line.Should().Be(3);
@@ -325,15 +322,7 @@ public sealed class LeftoversGuardTests : IDisposable
     {
         var root = Tree(("tests/X/A.cs", "/*\n x\n*/ var t = Path.GetTemp§Path();\n"));
 
-        LeftoversGuard.Scan(root, RepositoryRoot.Path).Findings.Should().ContainSingle().Which.Line.Should().Be(3);
-    }
-
-    [Fact]
-    public void A_script_finding_is_reported_at_the_use_not_at_the_assignment()
-    {
-        var root = Tree(("a.sh", $"P='{P}-'\necho x\nrm -rf \"$P\"*\n"));
-
-        LeftoversGuard.Scan(root, RepositoryRoot.Path).Findings.Should().ContainSingle().Which.Line.Should().Be(3);
+        LeftoversGuard.Scan(root).Findings.Should().ContainSingle().Which.Line.Should().Be(3);
     }
 
     [Fact]
@@ -341,7 +330,7 @@ public sealed class LeftoversGuardTests : IDisposable
     {
         var root = Tree(("tests/X/A.cs", "var a = Path.GetTemp§Path() + Path.GetTemp§FileName();"));
 
-        LeftoversGuard.Scan(root, RepositoryRoot.Path).Findings.Should().ContainSingle().Which.Class.Should().Be("raw-temp");
+        LeftoversGuard.Scan(root).Findings.Should().ContainSingle().Which.Class.Should().Be("raw-temp");
     }
 
     [Fact]
@@ -354,12 +343,12 @@ public sealed class LeftoversGuardTests : IDisposable
             ("tests/X/obj/C.cs", violation),
             ("http/node_modules/pkg/index.mjs", "const d = os.tmp§dir();"),
             (".git/hooks/x.sh", "d=$(mktemp -d)"),
-            (".claude/rules/shared/tools/x.sh", "d=$(mktemp -d)"),
-            (".agents/conventions/tools/x.sh", "d=$(mktemp -d)"),
+            (".claude/hooks/x.sh", "d=$(mktemp -d)"),
+            (".agents/tools/x.sh", "d=$(mktemp -d)"),
             (".http-artifacts/x.sh", "d=$(mktemp -d)"),
             ("logs/x.sh", "d=$(mktemp -d)"));
 
-        var report = LeftoversGuard.Scan(root, RepositoryRoot.Path);
+        var report = LeftoversGuard.Scan(root);
 
         report.FilesScanned.Should().Be(1);
         report.Findings.Should().BeEmpty();
@@ -381,7 +370,7 @@ public sealed class LeftoversGuardTests : IDisposable
             ("docs/not-scanned.cs", "var t = Path.GetTemp§Path();"),
             ("README.md", "d=$(mktemp -d)"));
 
-        var report = LeftoversGuard.Scan(root, RepositoryRoot.Path);
+        var report = LeftoversGuard.Scan(root);
 
         report.FilesScanned.Should().Be(9);
         report.Findings.Should().BeEmpty();
@@ -393,66 +382,10 @@ public sealed class LeftoversGuardTests : IDisposable
         var path = "tests/Mcp.Tests/Leftovers/LeftoversGuard.cs";
         var root = Verbatim(path);
 
-        var report = LeftoversGuard.Scan(root, RepositoryRoot.Path);
+        var report = LeftoversGuard.Scan(root);
 
         report.FilesScanned.Should().Be(1);
         report.Findings.Should().BeEmpty(Show(report));
-    }
-
-    [Fact]
-    public void Without_node_the_script_half_is_a_finding_never_a_silence()
-    {
-        var root = Tree(("a.sh", "echo hello"));
-        var missing = "no-such-node-" + Guid.NewGuid().ToString("N");
-
-        var report = LeftoversGuard.Scan(root, RepositoryRoot.Path, missing);
-
-        var finding = report.Findings.Should().ContainSingle().Subject;
-        finding.Class.Should().Be("owner-blind");
-        finding.Text.Should().Contain(missing).And.Contain("shipped classifier");
-    }
-
-    [Fact]
-    public void Without_the_mounted_classifier_the_script_half_is_a_finding_naming_the_cause()
-    {
-        var root = Tree(("a.sh", "echo hello"));
-        var bare = _owned.Dir("bare-mount");
-
-        var report = LeftoversGuard.Scan(root, bare);
-
-        report.Findings.Should().ContainSingle().Which.Class.Should().Be("owner-blind");
-        report.Findings[0].Text.Should().Contain("shipped classifier");
-    }
-
-    [Fact]
-    public void A_tree_with_no_script_never_starts_node()
-    {
-        var root = Tree(("tests/X/A.cs", "var a = 1;"));
-
-        var report = LeftoversGuard.Scan(root, mountRoot: null, node: "no-such-node-" + Guid.NewGuid().ToString("N"));
-
-        report.Findings.Should().BeEmpty();
-    }
-
-    [Fact]
-    public void A_path_with_quotes_and_shell_syntax_is_an_argument_never_code()
-    {
-        // The mount's folder and the script's own name carry a quote, a backtick, a substitution, a semicolon and a space: handed to
-        // node as program text they would run `touch`; handed as arguments they are only names.
-        var weird = "m'q`$(touch pwned);" + (OperatingSystem.IsWindows() ? "" : "\"x\ny");
-        var mount = Path.Combine(_owned.Dir("weird-mount"), weird);
-        var lib = Path.Combine(mount, ".agents", "conventions", "tools", "lib");
-        Directory.CreateDirectory(lib);
-        foreach (var file in Directory.GetFiles(Path.Combine(RepositoryRoot.Path, ".agents", "conventions", "tools", "lib"), "*.mjs")) File.Copy(file, Path.Combine(lib, Path.GetFileName(file)));
-        var root = Tree(("tools/" + weird + ".sh", $"rm -rf /tmp/{P}-*"));
-
-        var report = LeftoversGuard.Scan(root, mount);
-
-        var finding = report.Findings.Should().ContainSingle().Subject;
-        finding.Class.Should().Be("owner-blind");
-        finding.Text.Should().Contain("with no owner segment after it", "the classifier ran and judged the line");
-        File.Exists(Path.Combine(Directory.GetCurrentDirectory(), "pwned")).Should().BeFalse();
-        Directory.GetFiles(root, "pwned", SearchOption.AllDirectories).Should().BeEmpty();
     }
 
     // ---- 4: a scan of nothing is red -----------------------------------------------------------------------------------
@@ -463,8 +396,8 @@ public sealed class LeftoversGuardTests : IDisposable
         var empty = _owned.Dir("empty-tree");
         var missing = Path.Combine(_owned.Dir("parent"), "does-not-exist");
 
-        var nothing = LeftoversGuard.Scan(empty, RepositoryRoot.Path);
-        var absent = LeftoversGuard.Scan(missing, RepositoryRoot.Path);
+        var nothing = LeftoversGuard.Scan(empty);
+        var absent = LeftoversGuard.Scan(missing);
 
         nothing.FilesScanned.Should().Be(0);
         nothing.Findings.Should().BeEmpty();
@@ -473,327 +406,12 @@ public sealed class LeftoversGuardTests : IDisposable
         nothing.Describe(empty).Should().Contain("scanned nothing under " + empty).And.Contain("discovery broke; the repository is not clean");
     }
 
-    // ---- 5: the token is registered and is ours ------------------------------------------------------------------------
-
-    private const string Heading = "## Tokens\n\n";
-    private const string Header = "| token | family | repository |\n|---|---|---|\n";
-
-    private static string Rule(string rows, string header = Header) => "# rule\n\n" + Heading + header + rows + "\n\n## Next\n";
-
-    private const string McpRow = "| `mcp` | dew_flow | the MCP server |";
+    // ---- 5: the token is written once ----------------------------------------------------------------------------------
 
     [Fact]
-    public void The_real_token_is_a_row_of_the_mounted_rule_and_is_declared_once_in_the_token_file()
+    public void The_real_token_is_declared_once_in_the_token_file()
     {
-        LeftoversGuard.RegisteredTokenFindings(RepositoryRoot.Path, OwnedToken.RepoToken, RepositoryIdentity.Row).Should().BeEmpty();
         LeftoversGuard.ConstantFindings(RepositoryRoot.Path, OwnedToken.RepoToken).Should().BeEmpty();
-    }
-
-    [Theory]
-    [InlineData("nosuchtoken")]
-    [InlineData("Mcp")]
-    [InlineData("x")]
-    [InlineData("u1000")]
-    [InlineData("w1")]
-    public void A_token_that_is_not_registered_or_not_of_the_shape_is_one_finding(string token)
-    {
-        LeftoversGuard.TokenFindings(Rule(McpRow), token, "the MCP server", DetailName).Should().ContainSingle().Which.Class.Should().Be("token");
-    }
-
-    [Fact]
-    public void The_registered_token_of_this_repository_is_clean()
-    {
-        LeftoversGuard.TokenFindings(Rule(McpRow), "mcp", "the MCP server", DetailName).Should().BeEmpty();
-        LeftoversGuard.TokenFindings(Rule(McpRow), "mcp", "THE MCP SERVER ", DetailName).Should().BeEmpty("the identity is trimmed and case-insensitive");
-    }
-
-    [Fact]
-    public void A_rule_without_a_tokens_table_registers_nothing()
-    {
-        LeftoversGuard.TokenFindings("# rule\n\nno table here\n", "mcp", "the MCP server", DetailName).Should().ContainSingle();
-        LeftoversGuard.TokenFindings(Rule(McpRow, "| token | family |\n|---|---|\n"), "mcp", "the MCP server", DetailName).Should().ContainSingle();
-        LeftoversGuard.TokenFindings("## Tokens\n\nprose only\n", "mcp", "the MCP server", DetailName).Should().ContainSingle();
-    }
-
-    [Fact]
-    public void A_token_listed_twice_is_one_finding()
-    {
-        LeftoversGuard.TokenFindings(Rule(McpRow + "\n" + McpRow), "mcp", "the MCP server", DetailName).Should().ContainSingle().Which.Text.Should().Contain("listed twice");
-    }
-
-    [Fact]
-    public void A_token_that_appears_only_in_the_repository_column_is_not_registered()
-    {
-        var rule = Rule("| `other` | dew_flow | the mcp thing |");
-
-        LeftoversGuard.TokenFindings(rule, "mcp", "the MCP server", DetailName).Should().ContainSingle();
-    }
-
-    [Fact]
-    public void A_token_that_belongs_to_another_repository_is_one_finding_naming_both()
-    {
-        var rule = Rule("| `mcp` | dew_flow | the embedding sidecar |");
-
-        var finding = LeftoversGuard.TokenFindings(rule, "mcp", "the MCP server", DetailName).Should().ContainSingle().Subject;
-
-        finding.Text.Should().Contain("the embedding sidecar").And.Contain("the MCP server");
-    }
-
-    [Fact]
-    public void An_empty_identity_fails_closed()
-    {
-        LeftoversGuard.TokenFindings(Rule(McpRow), "mcp", "", DetailName).Should().ContainSingle();
-        LeftoversGuard.TokenFindings(Rule(McpRow), "mcp", "   ", DetailName).Should().ContainSingle();
-    }
-
-    [Fact]
-    public void A_missing_rule_file_is_a_finding_because_an_uninitialised_submodule_registers_nothing()
-    {
-        var root = _owned.Dir("no-mount");
-
-        var found = LeftoversGuard.RegisteredTokenFindings(root, "mcp", "the MCP server");
-
-        found.Should().ContainSingle().Which.Text.Should().Contain("git submodule update --init");
-    }
-
-    private const string DetailName = "common/test-leftovers-detail.md";
-    private const string CoreName = "common/test-leftovers.md";
-
-    /// <summary>A synthetic repository whose mount holds the given rule files (name → text).</summary>
-    private string MountWith(string what, params (string Name, string Text)[] files)
-    {
-        var root = _owned.Dir(what);
-        foreach (var (name, text) in files)
-        {
-            var full = Path.Combine(root, ".agents", "conventions", name);
-            Directory.CreateDirectory(Path.GetDirectoryName(full)!);
-            File.WriteAllText(full, text);
-        }
-
-        return root;
-    }
-
-    [Fact]
-    public void A_split_mount_reads_the_table_from_the_detail_and_the_messages_name_the_detail()
-    {
-        var root = MountWith("split-mount", (CoreName, "# core\n\nno table\n"), (DetailName, Rule(McpRow)));
-
-        LeftoversGuard.RegisteredTokenFindings(root, "mcp", "the MCP server").Should().BeEmpty();
-        var found = LeftoversGuard.RegisteredTokenFindings(root, "mcp", "the embedding sidecar").Should().ContainSingle().Subject;
-        found.File.Should().Be(DetailName);
-        found.Text.Should().Contain(DetailName).And.NotContain(CoreName);
-    }
-
-    [Fact]
-    public void A_mount_from_before_the_split_reads_the_table_from_the_core_and_the_messages_name_the_core()
-    {
-        var root = MountWith("presplit-mount", (CoreName, Rule(McpRow)));
-
-        LeftoversGuard.RegisteredTokenFindings(root, "mcp", "the MCP server").Should().BeEmpty();
-        var found = LeftoversGuard.RegisteredTokenFindings(root, "mcp", "the embedding sidecar").Should().ContainSingle().Subject;
-        found.File.Should().Be(CoreName);
-        found.Text.Should().Contain(CoreName).And.NotContain("detail");
-    }
-
-    [Fact]
-    public void A_detail_without_a_table_does_not_hide_the_table_of_the_core()
-    {
-        var root = MountWith("detail-no-table", (DetailName, "# detail\n\nno table\n"), (CoreName, Rule(McpRow)));
-
-        LeftoversGuard.RegisteredTokenFindings(root, "mcp", "the MCP server").Should().BeEmpty();
-        LeftoversGuard.RegisteredTokenFindings(root, "mcp", "the embedding sidecar").Should().ContainSingle().Which.File.Should().Be(CoreName);
-    }
-
-    [Fact]
-    public void The_detail_wins_when_both_files_have_a_table()
-    {
-        var root = MountWith("both-tables", (CoreName, Rule("| `mcp` | dew_flow | the core row |")), (DetailName, Rule(McpRow)));
-
-        LeftoversGuard.RegisteredTokenFindings(root, "mcp", "the MCP server").Should().BeEmpty();
-    }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void A_mount_with_no_table_in_either_file_is_one_finding_naming_both_files(bool filesExist)
-    {
-        var root = filesExist
-            ? MountWith("neither-table", (CoreName, "# core\n"), (DetailName, "# detail\n"))
-            : _owned.Dir("neither-file");
-
-        var found = LeftoversGuard.RegisteredTokenFindings(root, "mcp", "the MCP server");
-
-        found.Should().ContainSingle().Which.Text.Should().Contain(DetailName).And.Contain(CoreName);
-    }
-
-    // The shared selector (`resolveRule` of the mounted tools/leftovers-check.mjs) picks by EXISTENCE, the detail first; the guard picks by
-    // CONTENT. They agree on every mount but one: the detail PRESENT WITHOUT a `## Tokens` section and the core WITH one — the shared tool
-    // names the detail, the guard names the core (the file that holds the table). That case is asserted as a difference, on purpose.
-    // A mount with no rule file at all makes the shared tool fall back to the files beside the tool — outside the fixture ("outside").
-    [Theory]
-    [InlineData("split", DetailName, DetailName)]
-    [InlineData("presplit", CoreName, CoreName)]
-    [InlineData("both", DetailName, DetailName)]
-    [InlineData("detail-without-table", DetailName, CoreName)]
-    [InlineData("neither", DetailName, "finding")]
-    [InlineData("no-files", "outside", "finding")]
-    public void The_guards_choice_is_the_mounted_selectors_except_where_the_guard_reads_by_content(string kind, string shared, string guard)
-    {
-        var root = kind switch
-        {
-            "split" => MountWith("c-split", (CoreName, "# core\n"), (DetailName, Rule(McpRow))),
-            "presplit" => MountWith("c-presplit", (CoreName, Rule(McpRow))),
-            "both" => MountWith("c-both", (CoreName, Rule(McpRow)), (DetailName, Rule(McpRow))),
-            "detail-without-table" => MountWith("c-dnt", (DetailName, "# detail\n"), (CoreName, Rule(McpRow))),
-            "neither" => MountWith("c-neither", (CoreName, "# core\n"), (DetailName, "# detail\n")),
-            _ => _owned.Dir("c-nofiles"),
-        };
-        var mount = Path.Combine(root, ".agents", "conventions");
-
-        var picked = MountedSelectorPick(mount);
-        var found = LeftoversGuard.RegisteredTokenFindings(root, "mcp", "nobody").Should().ContainSingle().Subject;
-        var chosen = found.Text.Contains("neither", StringComparison.Ordinal) ? "finding" : found.File;
-
-        picked.Should().Be(shared, "the mounted resolveRule's answer for this mount");
-        chosen.Should().Be(guard);
-        if (kind == "detail-without-table") chosen.Should().NotBe(picked, "this is the one deliberate difference: by content, not by existence");
-        else if (guard != "finding") chosen.Should().Be(picked);
-    }
-
-    /// <summary>The mounted <c>resolveRule(mount)</c> through <c>node</c>: the module URL and the mount travel in <c>process.argv</c>, never in the
-    /// program text. Returns the rule name under the mount, or "outside" when it fell back to the files beside the tool. node missing, a
-    /// non-zero exit: the test FAILS with the reason.</summary>
-    private static string MountedSelectorPick(string mount)
-    {
-        const string program = """
-            const [module, repo] = process.argv.slice(1);
-            const { resolveRule } = await import(module);
-            console.log(resolveRule(repo) ?? "");
-            """;
-        var module = new Uri(Path.GetFullPath(Path.Combine(RepositoryRoot.Path, ".agents/conventions/tools/leftovers-check.mjs"))).AbsoluteUri;
-        var picked = RunNode(program, [module, mount], TimeSpan.FromMinutes(2)).Trim().Replace('\\', '/');
-        var prefix = mount.Replace('\\', '/').TrimEnd('/') + "/";
-        return picked.StartsWith(prefix, StringComparison.Ordinal) ? picked[prefix.Length..] : "outside";
-    }
-
-    /// <summary><c>node --input-type=module -e &lt;program&gt; -- &lt;arguments&gt;</c>: its standard output. The test FAILS when node does not answer within
-    /// <paramref name="timeout"/> or exits non-zero. <paramref name="timedOut"/> is called with the process id when the wait ran out, before the
-    /// assertion fails (a test seam: it is how a test learns the child was still running).</summary>
-    internal static string RunNode(string program, string[] arguments, TimeSpan timeout, Action<int>? timedOut = null, string? input = null)
-    {
-        using var process = Process.Start(NodeStart(program, arguments, input is not null)) ?? throw new InvalidOperationException("node did not start");
-        try
-        {
-            return Answer(process, timeout, timedOut, input);
-        }
-        finally
-        {
-            EndIfRunning(process); // a node that never answered fails the assertion above and must not outlive it
-        }
-    }
-
-    private static string Answer(Process process, TimeSpan timeout, Action<int>? timedOut, string? input)
-    {
-        var output = process.StandardOutput.ReadToEndAsync();
-        var errors = process.StandardError.ReadToEndAsync();
-        Feed(process, input);
-        var answered = process.WaitForExit(timeout);
-        if (!answered) timedOut?.Invoke(process.Id);
-        answered.Should().BeTrue("node must answer in " + timeout);
-        process.WaitForExit();
-        process.ExitCode.Should().Be(0, "node said: " + errors.GetAwaiter().GetResult());
-        return output.GetAwaiter().GetResult();
-    }
-
-    /// <summary>The child and everything it started, ended and reaped; nothing when it already exited.</summary>
-    private static void EndIfRunning(Process process)
-    {
-        if (process.HasExited) return;
-        process.Kill(entireProcessTree: true);
-        process.WaitForExit();
-    }
-
-    /// <summary>The program's standard input, written and closed (nothing to write: closed, so a program that reads it ends).</summary>
-    private static void Feed(Process process, string? input)
-    {
-        if (input is null) return;
-        process.StandardInput.Write(input);
-        process.StandardInput.Close();
-    }
-
-    private static ProcessStartInfo NodeStart(string program, string[] arguments, bool withInput)
-    {
-        var start = new ProcessStartInfo("node") { RedirectStandardInput = withInput, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true };
-        foreach (var argument in new[] { "--input-type=module", "-e", program, "--" }.Concat(arguments)) start.ArgumentList.Add(argument);
-        return start;
-    }
-
-    [Fact]
-    public void A_node_that_does_not_answer_in_time_fails_the_assertion_and_is_not_left_running()
-    {
-        // setInterval keeps a live event-loop handle: an unresolved promise alone lets node exit, and this child must HANG.
-        var pid = 0;
-        ProbeState? atTimeout = null;
-        var hang = () => RunNode("setInterval(() => {}, 1000);", [], TimeSpan.FromSeconds(2), id =>
-        {
-            pid = id;
-            atTimeout = Liveness.ProbeProcess(id).State;
-        });
-        try
-        {
-            hang.Should().Throw<Xunit.Sdk.XunitException>("a node that never answers fails the assertion");
-
-            pid.Should().NotBe(0, "the timeout path was reached");
-            atTimeout.Should().Be(ProbeState.Live, "the child was still running when the timeout came — this test hung it on purpose");
-            Liveness.ProbeProcess(pid).State.Should().Be(ProbeState.Dead, "the child is not left running after the assertion failed");
-        }
-        finally
-        {
-            KillIfRunning(pid); // the test itself leaves nothing, whatever the helper did
-        }
-    }
-
-    private static void KillIfRunning(int pid)
-    {
-        if (pid == 0) return;
-        try
-        {
-            using var left = Process.GetProcessById(pid);
-            left.Kill(entireProcessTree: true);
-            left.WaitForExit();
-        }
-        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
-        {
-            // Not there any more: the case this test hopes for.
-        }
-    }
-
-    [Theory]
-    [InlineData(DetailName)]
-    [InlineData(CoreName)]
-    public void An_unreadable_candidate_is_one_finding_naming_the_file_and_the_error_never_an_exception(string unreadable)
-    {
-        if (OperatingSystem.IsWindows())
-        {
-            Assert.Skip("chmod 000 is POSIX only");
-            return;
-        }
-
-        if (Native.GetUid() == 0) Assert.Skip("root reads a file with mode 000");
-        var other = unreadable == DetailName ? CoreName : DetailName;
-        var root = MountWith("unreadable", (unreadable, Rule(McpRow)), (other, "# no table\n"));
-        var file = Path.Combine(root, ".agents", "conventions", unreadable);
-        File.SetUnixFileMode(file, UnixFileMode.None);
-        try
-        {
-            var found = LeftoversGuard.RegisteredTokenFindings(root, "mcp", "the MCP server");
-
-            found.Should().ContainSingle().Which.Text.Should().Contain(unreadable).And.Contain("UnauthorizedAccessException");
-        }
-        finally
-        {
-            File.SetUnixFileMode(file, UnixFileMode.UserRead | UnixFileMode.UserWrite);
-        }
     }
 
     private const string TokenFile = "tests/Mcp.Tests/Leftovers/OwnedToken.cs";
@@ -822,11 +440,11 @@ public sealed class LeftoversGuardTests : IDisposable
     // ---- 6: the exclusion list -----------------------------------------------------------------------------------------
 
     [Fact]
-    public void The_files_that_may_spell_the_word_in_pieces_are_these_four_and_all_of_them_exist()
+    public void The_files_that_may_spell_the_word_in_pieces_are_these_three_and_all_of_them_exist()
     {
         const string folder = "tests/Mcp.Tests/Leftovers/";
 
-        LeftoversGuard.FoldingAllowances.Should().Equal(folder + "Owned.cs", folder + "LeftoversGuard.cs", folder + "LeftoversGuardTests.cs", folder + "LeftoversGuardScriptsTests.cs");
+        LeftoversGuard.FoldingAllowances.Should().Equal(folder + "Owned.cs", folder + "LeftoversGuard.cs", folder + "LeftoversGuardTests.cs");
         LeftoversGuard.FoldingAllowances.Should().OnlyContain(file => File.Exists(Path.Combine(RepositoryRoot.Path, file)));
     }
 
@@ -837,7 +455,7 @@ public sealed class LeftoversGuardTests : IDisposable
         var path = "tests/Mcp.Tests/Leftovers/LeftoversGuardTests.cs";
         var root = Verbatim(path);
 
-        var report = LeftoversGuard.Scan(root, RepositoryRoot.Path);
+        var report = LeftoversGuard.Scan(root);
 
         report.FilesScanned.Should().Be(1, "the file is read like any other");
         report.Findings.Should().BeEmpty(Show(report));

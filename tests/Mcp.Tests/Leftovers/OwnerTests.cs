@@ -9,8 +9,8 @@ using Xunit;
 namespace Mcp.Tests.Leftovers;
 
 /// <summary>The owner token (rule §1) and the owner record (rule §3): who a name and a claim belong to, in one
-/// grammar every implementation of the contract reads — the conventions' Node helper and shell janitor included,
-/// which is what the mounted vectors prove.</summary>
+/// grammar every implementation of the contract reads — a Node helper and a shell janitor included,
+/// which is what the vectors prove.</summary>
 public sealed partial class OwnerTests
 {
     private const string OwnerVariable = "TESTSTODELETE_OWNER";
@@ -28,7 +28,7 @@ public sealed partial class OwnerTests
     }
 
     [Fact]
-    public void Every_windows_account_in_the_mounted_vectors_gets_the_token_the_vectors_say()
+    public void Every_windows_account_in_the_vectors_gets_the_token_the_vectors_say()
     {
         using var scope = new AssertionScope();
         foreach (var v in OwnerVectors.Table("windows-owner"))
@@ -99,7 +99,7 @@ public sealed partial class OwnerTests
     }
 
     [Fact]
-    public void Every_host_name_in_the_mounted_vectors_is_written_as_the_vectors_say()
+    public void Every_host_name_in_the_vectors_is_written_as_the_vectors_say()
     {
         using var scope = new AssertionScope();
         foreach (var v in OwnerVectors.Table("hostnames"))
@@ -110,7 +110,7 @@ public sealed partial class OwnerTests
     }
 
     [Fact]
-    public void Every_record_in_the_mounted_vectors_is_read_exactly_when_the_vectors_say_it_is_valid()
+    public void Every_record_in_the_vectors_is_read_exactly_when_the_vectors_say_it_is_valid()
     {
         using var scope = new AssertionScope();
         foreach (var v in OwnerVectors.Table("record"))

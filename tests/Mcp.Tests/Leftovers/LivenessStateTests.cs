@@ -7,7 +7,7 @@ namespace Mcp.Tests.Leftovers;
 /// <summary>Rule §3's liveness procedure, in its order: scope evidence, host, namespace, a pid a process can have,
 /// then the one question — is there a process? — and only "no process" is <c>Gone</c>. Everything else keeps the
 /// resource: a refused query, a process list that may hide others, two starts that disagree. Asked with an injected
-/// probe and explicit facts, then with the conventions' own vectors, which the Node helper and the janitor answer
+/// probe and explicit facts, then with the contract's vectors
 /// identically.</summary>
 public sealed class LivenessStateTests
 {
@@ -113,7 +113,7 @@ public sealed class LivenessStateTests
     }
 
     [Fact]
-    public void Every_scope_vector_of_the_conventions_gets_its_verdict()
+    public void Every_scope_vector_gets_its_verdict()
     {
         var linux = OperatingSystem.IsLinux();
         using var scope = new AssertionScope();
@@ -138,7 +138,7 @@ public sealed class LivenessStateTests
     }
 
     [Fact]
-    public void Every_verdict_vector_of_the_conventions_gets_its_verdict_the_node_only_ones_included()
+    public void Every_verdict_vector_gets_its_verdict_the_node_only_ones_included()
     {
         using var scope = new AssertionScope();
         var i = 0;

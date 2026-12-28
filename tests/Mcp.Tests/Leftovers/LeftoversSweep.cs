@@ -1,6 +1,5 @@
-// The start-of-run sweep: the C# encoding of `common/test-leftovers.md` §4 for this repository, in the shape of the
-// conventions' Node sweep (`tools/lib/leftovers-sweep.mjs`) — the same order, the same decision table, the same
-// quarantine and restore, without the worktree pass (this repository makes no worktree).
+// The start-of-run sweep: the C# encoding of the test-leftovers contract's §4 for this repository — its order, its
+// decision table, its quarantine and restore, without a worktree pass (this repository makes no worktree).
 //
 // Scope selects, liveness authorises, uncertainty preserves. A folder is removed only on TWO keys, both required:
 //   scope        its name's owner, its record's owner and the caller's token are ONE, this repository's token is its own,

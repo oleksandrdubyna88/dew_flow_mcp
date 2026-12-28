@@ -22,8 +22,7 @@
       "plans",
       "CodeQL",
       "pr · semantic title",
-      "workflows · actionlint",
-      "autobump / decide"
+      "workflows · actionlint"
     ]
   },
   "enforce_admins": true,

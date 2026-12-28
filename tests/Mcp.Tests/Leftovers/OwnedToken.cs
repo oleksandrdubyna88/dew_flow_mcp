@@ -1,12 +1,11 @@
 namespace Mcp.Tests.Leftovers;
 
-/// <summary>THIS repository's token and its row of the rule's <c>## Tokens</c> table (<c>common/test-leftovers.md</c>,
-/// rule §1) — the ONE file of the folder that is not copied as it is. Every other file of this folder is the same
-/// bytes in every C# repository of the family but for its namespace line; a copy writes its OWN token file from its
-/// own row, never a copy of this one. The guard counts <c>RepoToken</c>: it must be written once, here.</summary>
+/// <summary>THIS repository's token and the name it stands for. The guard counts <c>RepoToken</c>: it must be written once,
+/// here. The <c>§</c> numbers in this folder's comments are sections of the test-leftovers contract (a shared rule, since
+/// retired; this folder and <c>research/module_tests.md</c> are its home now).</summary>
 public static class OwnedToken
 {
     public const string RepoToken = "mcp"; // rule §1 — the ONLY place the token is written
 
-    public const string RepoRow = "the MCP server"; // the `repository` column of the `mcp` row: the guard's identity check
+    public const string RepoRow = "the MCP server"; // checked against RepositoryIdentity, outside this folder
 }

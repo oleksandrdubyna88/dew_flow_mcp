@@ -41,8 +41,7 @@ internal static class GuardExemptions
 
     /// <summary>What a <c>container-scoped</c> reason names: <c>live and die with</c> or <c>lives and dies with</c>, then an optional article
     /// (<c>the</c>, <c>a</c>, <c>an</c>, <c>its</c>, <c>this</c>, <c>that</c>) and an owner — a word of at least two characters that is not itself an article
-    /// and does not start with an article followed by punctuation. "… lives and dies with the" names no owner. The Node guard reads the SAME text
-    /// (<c>NAMED_OWNER</c> of <c>tools/leftovers-check.mjs</c>) and neither side leans on its engine's defaults: whitespace is the explicit class
+    /// and does not start with an article followed by punctuation. "… lives and dies with the" names no owner. Nothing here leans on the engine's defaults: whitespace is the explicit class
     /// <c>[\f\n\r\t\v\x85\p{Z}]</c>; a word edge is a lookaround over <see cref="WordChar"/> (U+200C and U+200D count, as .NET's <c>\b</c> counts them);
     /// and there is NO case-insensitive option — each letter of the spelling and of the articles is an explicit pair (<c>[lL]</c>), because a case fold
     /// differs by engine (JavaScript's folds U+017F to <c>s</c>, .NET's does not).</summary>

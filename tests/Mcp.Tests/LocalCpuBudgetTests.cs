@@ -1,19 +1,17 @@
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using FluentAssertions;
 using Xunit;
 
 namespace Mcp.Tests;
 
-/// <summary>Local test runs take at most 8 threads and run at lowered CPU priority — the family rule
-/// <c>common.local-cpu-budget</c> (<c>.agents/conventions/common/local-cpu-budget.md</c>). Measured
+/// <summary>Local test runs take at most 8 threads. Measured
 /// 2026-10-10 on a 24-thread workstation running several agent sessions: a runner left at its default
 /// takes one worker per CPU and holds the machine at 100 % while everything else lags.
 ///
 /// <para>The cap lives in <c>xunit.runner.json</c>, and the file only counts when it reaches the output
 /// folder. Measured 2026-10-11 on xunit.v3 4.0.1 with thirty sleeping test classes recording their peak:
 /// no file, 24 at once; a file beside the project but not copied, still 24; copied, 8.</para></summary>
-public sealed partial class LocalCpuBudgetTests
+public sealed class LocalCpuBudgetTests
 {
     internal const int FamilyCap = 8;
 
@@ -55,25 +53,8 @@ public sealed partial class LocalCpuBudgetTests
         CapIn(copied).Should().BeInRange(1, FamilyCap);
     }
 
-    [Fact]
-    public void The_documented_test_commands_run_lowered()
-    {
-        var lines = new[] { "CLAUDE.md", "README.md" }
-            .Select(f => Path.Combine(Root, f))
-            .Where(File.Exists)
-            .SelectMany(File.ReadAllLines)
-            .Where(line => TestExe().IsMatch(line))
-            .ToList();
-        lines.Should().NotBeEmpty("the scan must still find the documented test executable, or it proves nothing");
-        lines.Should().OnlyContain(line => line.Contains("low-priority.mjs"),
-            "a documented test run goes through the mount's low-priority.mjs");
-    }
-
     internal static bool IsCi() =>
         Environment.GetEnvironmentVariable("CI") is { Length: > 0 } ci && !ci.Equals("false", StringComparison.OrdinalIgnoreCase) && ci != "0";
-
-    [GeneratedRegex(@"\.Tests\.exe")]
-    private static partial Regex TestExe();
 }
 
 /// <summary>The cap, observed rather than configured. Nine probe classes — each its own collection, so
@@ -87,7 +68,7 @@ internal static class ConcurrencyGauge
     private static int _peak;
 
     /// <summary>The probe's assertion. Skipped when the run was started with an explicit max-threads
-    /// switch — a deliberate override the rule allows — and on CI, which is exempt and does not copy the cap.</summary>
+    /// switch — a deliberate override — and on CI, which is exempt and does not copy the cap.</summary>
     public static void AssertNeverMoreThanTheCap()
     {
         if (Environment.GetCommandLineArgs().Any(arg => arg.StartsWith("--max-threads", StringComparison.Ordinal)))

@@ -15,9 +15,9 @@ not a preference.
 
 ## If you have a commercial agreement
 
-Work follows the conventions in [.claude/rules/](.claude/rules/), which are not advisory:
+Work follows [AGENTS.md](AGENTS.md) and [.agents/PROJECT.md](.agents/PROJECT.md), which are not advisory:
 
-- **Plans first** for non-trivial work, in `todo/`, promoted to `research/` when they ship.
+- **Tasks are GitHub issues** of this repository: open an issue for each task; do not add plan or todo files.
 - **A bug fix starts with a failing test** that names the guarantee, observed failing for the real symptom
   before the fix exists. A test that goes red for a setup error proves nothing.
 - **Reuse before writing.** A second implementation of a capability is a defect from the moment it
@@ -28,8 +28,8 @@ Work follows the conventions in [.claude/rules/](.claude/rules/), which are not 
 Run the tests as an executable, never `dotnet test` — see [README.md](README.md#build-and-test).
 
 A test that needs a scratch folder makes it with `OwnedScope.Dir(...)` and never with a temp API: a guard test refuses
-`Path.GetTempPath`, `CreateTempSubdirectory`, a bare `testsToDelete` literal and the other classes of the shared rule
-`common/test-leftovers.md`, and a run that leaves a folder it claimed is red.
+`Path.GetTempPath`, `CreateTempSubdirectory`, a bare `testsToDelete` literal and the other classes of the guard (see
+[research/module_tests.md](research/module_tests.md)), and a run that leaves a folder it claimed is red.
 
 ## The one boundary that is not negotiable
 

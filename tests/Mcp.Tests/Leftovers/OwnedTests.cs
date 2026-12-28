@@ -207,7 +207,7 @@ public sealed class OwnedTests : IDisposable
     }
 
     [Fact]
-    public void Every_name_in_the_mounted_vectors_is_classified_as_the_vectors_say()
+    public void Every_name_in_the_vectors_is_classified_as_the_vectors_say()
     {
         using var scope = new FluentAssertions.Execution.AssertionScope();
         foreach (var v in OwnerVectors.Table("names"))

@@ -127,7 +127,7 @@ stack cold, exe unbuilt) skips loudly with exit 0, because the spool is append-o
 Three properties of the log sweep worth knowing:
 
 - **Zero or negative keeps everything.** An explicit off switch, correct only when an operator job owns
-  the folder instead — the second of the two owners the shared rule allows.
+  the folder instead — the other owner a log folder may have.
 - **The key, the default and the signature are the family's**, shared with `RagLogging` and `BenchLogging`.
   This repository first shipped its own answer to the same question — a `Mcp:Logs:RetentionDays` key, a
   30-day window, a separate class — and was brought back: a second answer is a mirror that has already
@@ -140,10 +140,7 @@ Three properties of the log sweep worth knowing:
 Startup, not a timer: it is cheap, idempotent, and a host that never restarts is not producing new files
 either. Pinned by `LogRetentionTests`.
 
-`logs/` is git-ignored. The rule lives at `.agents/conventions/common/logging-serilog.md` — **one shared
-copy, not a mirror**: since 2026-08-16 every `dew_flow_*` repository mounts `dew_flow_conventions` as a
-submodule at `.agents/conventions/`, which is what ended the era of fixing the same timestamp bug in three
-places.
+`logs/` is git-ignored.
 
 ## Health
 

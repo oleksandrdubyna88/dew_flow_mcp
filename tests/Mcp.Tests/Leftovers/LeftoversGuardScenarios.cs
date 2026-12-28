@@ -1,18 +1,11 @@
 namespace Mcp.Tests.Leftovers;
 
-/// <summary>One scenario of the guard's table: a file path, its text, the classes the C# guard must find (sorted, comma-joined; empty is clean).
-/// <see cref="Id"/> and <see cref="Text"/> are already without the section sign that keeps the detector words out of this file.
-/// <see cref="CSharpOnly"/> says why the scenario is NOT given to the Node guard: a difference the C# guard states on purpose.</summary>
-internal sealed record GuardScenario(string Id, string File, string Text, string Expected, string? CSharpOnly = null)
-{
-    /// <summary>Does the text carry a <c>container-scoped</c> marker? The mounted Node guard reads that only from its F41 release on.</summary>
-    public bool Marked => Text.Contains("container-scoped", StringComparison.Ordinal);
-}
+/// <summary>One scenario of the guard's table: a file path, its text, the classes the guard must find (sorted, comma-joined; empty is clean).
+/// <see cref="Id"/> and <see cref="Text"/> are already without the section sign that keeps the detector words out of this file.</summary>
+internal sealed record GuardScenario(string Id, string File, string Text, string Expected);
 
-/// <summary>The marker (rule §6 (b)) and shared-store scenarios — F41's P1-P7 and N1-N19 in C#, the parity rows with the Node guard, and the unmarked
-/// shared-store lines. ONE table, read twice: the per-row tests of <c>LeftoversGuardTests</c> (what the C# guard answers) and the differential test
-/// against the MOUNTED Node guard (<c>LeftoversGuardDifferentialTests</c>: classes, lines and texts must agree, row by row), so that a contract with two
-/// implementations is held by one live check and not by two hand-copied lists. Every detector word is written with a section sign inside it, and the
+/// <summary>The marker (rule §6 (b)) and shared-store scenarios — P1-P7 and N1-N19, the owner corners, and the unmarked shared-store lines,
+/// read by the per-row tests of <c>LeftoversGuardTests</c>. Every detector word is written with a section sign inside it, and the
 /// prefix word is a variable, so that the guard scans this file clean.</summary>
 internal static class GuardScenarios
 {
@@ -32,7 +25,7 @@ internal static class GuardScenarios
     {
         var rows = new Rows();
         AcceptedAndRefused(rows);
-        ParityWithNode(rows);
+        OwnerCorners(rows);
         UnmarkedSharedStore(rows);
         return rows.Items;
     }
@@ -43,8 +36,6 @@ internal static class GuardScenarios
         internal List<GuardScenario> Items { get; } = [];
 
         internal void Add(string id, string file, string text, string expected) => Items.Add(new GuardScenario(Fx(id), file, Fx(text), expected));
-
-        internal void AddCSharpOnly(string id, string file, string text, string expected, string reason) => Items.Add(new GuardScenario(Fx(id), file, Fx(text), expected, reason));
     }
 
     /// <summary>P1-P7 clean, N1-N19 red: the marker over each class, each refusal.</summary>
@@ -84,17 +75,16 @@ internal static class GuardScenarios
         rows.Add("F42 N16 a one-character word is no owner", "tests/X/A.cs", $"// {Scoped("the per-test databases lives and dies with the X")}\nvar a = 1;", "exemption");
         rows.Add("F42 N16 the dash of the reason is no owner", "tests/X/A.cs", $"// {Scoped("the per-test databases lives and dies with — the end")}\nvar a = 1;", "exemption");
         rows.Add("F42 N17 over a git work§tree add", "a.sh", $"# {Scoped(Owner)}\ngit work§tree add x HEAD", "raw-worktree");
-        rows.AddCSharpOnly("F42 N18 over a legacy-named literal", "tests/X/A.cs", $"// {Scoped(Owner)}\nvar n = \"{P}-agent-x-1\";", "legacy-name,owner-blind", "in a .cs file the C# guard also reads the bare prefix word as owner-blind (decision 3 of its header); the Node guard reads the name as legacy-name only");
+        rows.Add("F42 N18 over a legacy-named literal", "tests/X/A.cs", $"// {Scoped(Owner)}\nvar n = \"{P}-agent-x-1\";", "legacy-name,owner-blind");
         rows.Add("F42 N19 a teardown and a reset on one line: every hit must be a teardown", "a.sh", $"# {Scoped(Owner)}\npsql -c 'DR§OP DATABASE a; TRUN§CATE TABLE users'", "shared-store");
         rows.Add("F42 N19 a teardown and a DR§OP TABLE on one line", "a.sh", $"# {Scoped(Owner)}\npsql -c 'DR§OP DATABASE a; DR§OP TABLE users'", "shared-store");
         rows.Add("F42 N19 FLUSH§DB and FLUSH§ALL on one line", "a.sh", $"# {Scoped(Owner)}\nredis-cli FLUSH§DB; redis-cli FLUSH§ALL", "shared-store");
         rows.Add("F42 N19 teardowns only on one line", "a.sh", $"# {Scoped(Owner)}\npsql -c 'DR§OP DATABASE a; DR§OP SCHEMA b'; redis-cli FLUSH§DB", "");
     }
 
-    /// <summary>The rows F41's tests hold for the owner corners and the teardown lines, and what Node answers for them.</summary>
-    private static void ParityWithNode(Rows rows)
+    /// <summary>The owner corners and the teardown lines.</summary>
+    private static void OwnerCorners(Rows rows)
     {
-        // Parity rows with the Node guard (F41's tests), item by item: what Node answers for the same text.
         rows.Add("F42 P1 an owner of two characters, one of them punctuation", "tests/X/A.cs", $"// {Scoped("the data lives and dies with x.")}\nvar a = 1;", "");
         rows.Add("F42 P1 an owner that starts with an underscore", "tests/X/A.cs", $"// {Scoped("the data lives and dies with the _x")}\nvar a = 1;", "");
         rows.Add("F42 P1 an underscore continues a word, so its_x is no article", "tests/X/A.cs", $"// {Scoped("the data lives and dies with its_x")}\nvar a = 1;", "");
@@ -115,17 +105,17 @@ internal static class GuardScenarios
         rows.Add("F42 N2 a placeholder repeated is no reason", "tests/X/A.cs", $"// {Scoped("n/a n/a n/a n/a")}\nvar a = 1;", "exemption");
         rows.Add("F42 N3 an empty reason after the dash", "tests/X/A.cs", $"// {Marker} container-scoped —\nvar a = 1;", "exemption");
         rows.Add("F42 N19 a teardown, a teardown and a delete-all", "a.sh", $"# {Scoped(Owner)}\nawait q('DR§OP DATABASE a; DR§OP SCHEMA b'); await users.delete§Many({{}});", "shared-store");
-        // Node reads the FIRST match of each pattern for a finding: a second named drop after an owner-form first match is not reported,
+        // The guard reads the FIRST match of each pattern for a finding: a second named drop after an owner-form first match is not reported,
         // marked or not; the marker only decides a line that already has a finding.
-        rows.Add("F42 an owner-form drop then another drop on one line is clean, as in Node", "a.sh", $"psql -c 'DR§OP TABLE {Lower}_u1000_mcp_x_abc123; DR§OP TABLE users'", "");
-        rows.Add("F42 an owner-form truncate then another truncate on one line is clean, as in Node", "a.sh", $"psql -c 'TRUN§CATE TABLE {Lower}_u1000_mcp_x_abc123; TRUN§CATE TABLE users'", "");
+        rows.Add("F42 an owner-form drop then another drop on one line is clean", "a.sh", $"psql -c 'DR§OP TABLE {Lower}_u1000_mcp_x_abc123; DR§OP TABLE users'", "");
+        rows.Add("F42 an owner-form truncate then another truncate on one line is clean", "a.sh", $"psql -c 'TRUN§CATE TABLE {Lower}_u1000_mcp_x_abc123; TRUN§CATE TABLE users'", "");
         rows.Add("F42 a teardown and a named drop of an owner-form name under the marker is clean: the owner form is no hit", "a.sh", $"# {Scoped(Owner)}\npsql -c 'DR§OP DATABASE bench; DR§OP TABLE {P}-u1-bench-x-1;'", "");
-        rows.Add("F42 the same owner-form drop line under the marker: the marked line is read whole, so the reset behind the owner-form name is found, as in Node", "a.sh", $"# {Scoped(Owner)}\npsql -c 'DR§OP TABLE {Lower}_u1000_mcp_x_abc123; DR§OP TABLE users'", "shared-store");
-        rows.Add("F42 an owner-form drop of a database then another database under the marker is clean, as in Node", "a.sh", $"# {Scoped(Owner)}\npsql -c 'DR§OP DATABASE {Lower}_u1000_mcp_x_abc123; DR§OP DATABASE b'", "");
-        rows.Add("F42 the shared-store exemption (a) still clears a reset, as before", "a.sh", $"-- {Marker} shared-store — pg:5432 users; reuse intentional; lock: pg_advisory_lock(42)\npsql -c 'TRUN§CATE TABLE users'", "");
+        rows.Add("F42 the same owner-form drop line under the marker: the marked line is read whole, so the reset behind the owner-form name is found", "a.sh", $"# {Scoped(Owner)}\npsql -c 'DR§OP TABLE {Lower}_u1000_mcp_x_abc123; DR§OP TABLE users'", "shared-store");
+        rows.Add("F42 an owner-form drop of a database then another database under the marker is clean", "a.sh", $"# {Scoped(Owner)}\npsql -c 'DR§OP DATABASE {Lower}_u1000_mcp_x_abc123; DR§OP DATABASE b'", "");
+        rows.Add("F42 the shared-store exemption (a) still clears a reset", "a.sh", $"-- {Marker} shared-store — pg:5432 users; reuse intentional; lock: pg_advisory_lock(42)\npsql -c 'TRUN§CATE TABLE users'", "");
     }
 
-    /// <summary>Shared-store lines with no marker: they must agree with the Node guard today, whatever the mounted release.</summary>
+    /// <summary>Shared-store lines with no marker.</summary>
     private static void UnmarkedSharedStore(Rows rows)
     {
         rows.Add("TRUN§CATE TABLE", ".github/workflows/w.yml", "      - run: psql -c \"TRUN§CATE TABLE users\"", "shared-store");

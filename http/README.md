@@ -1,7 +1,6 @@
 # `http/` — the management surface's contract suite
 
-One folder per route group, per
-[`.agents/conventions/common/http-contracts.md`](../.agents/conventions/common/http-contracts.md).
+One folder per route group. A new route ships with its `.http` request in the same pull request.
 
 | Folder | Routes |
 |---|---|
@@ -18,15 +17,15 @@ to it is. Inventing `.http` files for it would produce a folder of nothing.
 npm ci --prefix http                                    # once per machine
 
 ASPNETCORE_URLS=http://127.0.0.1:5211 dotnet run --project src/Mcp.Host &
-node .agents/conventions/tools/http-run.mjs --env local --target http://127.0.0.1:5211
+npm run --prefix http suite                            # MCP_BASE_URL overrides the default address
 ```
 
 The host needs no configuration for this: the management surface is anonymous, carries no secret and
 answers questions about the running process. There is no environment contract beyond "the server is
 up", which is why this suite has no tokens where the vault's has four.
 
-The verdict is the exit code — `0` pass · `1` contract regression · `3` environment · `4`
-configuration · `5` no valid report.
+The verdict is the exit code: `0` pass, anything else is a failure — read the output to tell a broken
+contract from a host that never started.
 
 ## A note on what `health` answers
 
