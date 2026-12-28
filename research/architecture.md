@@ -263,10 +263,8 @@ macOS. Detail: [module_tests.md](module_tests.md).
 This repository's instructions are its own: `AGENTS.md` names `.agents/PROJECT.md`, and the root `CLAUDE.md` is only
 `@AGENTS.md`. Tasks are tracked as GitHub issues. There is no shared-rules submodule.
 
-Claude Code's settings in `.claude/settings.json` register three hooks:
-- `ensure-user-guard.mjs` (SessionStart) installs the user-level subagent-model guard into `~/.claude`.
-- `build-flags.mjs` (PreToolUse on Bash/PowerShell) refuses a .NET build without `-m:4`.
-- `subagent-model.mjs` (PreToolUse on Agent/Task) refuses a subagent launch without a model alias.
+Claude Code's settings in `.claude/settings.json` register one hook: `build-flags.mjs` (PreToolUse on
+Bash/PowerShell) refuses a .NET build without `-m:4`.
 
 The `plans` CI job (a required check; the name is historical) runs the branch protection selftest and checks that
 `Directory.Build.rsp` says `-nr:false`.
