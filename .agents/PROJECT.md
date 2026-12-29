@@ -1,7 +1,6 @@
 # Claude Code — Project Rules for dew_flow_mcp
 
-These rules apply to all code in this repository and override Claude's defaults. The repository is
-self-contained: a fresh clone needs no submodule and no shared rule set.
+The repository is self-contained: a fresh clone needs no submodule and no shared rule set.
 
 ## Project Overview
 
@@ -14,8 +13,7 @@ sandboxed to `--root`. It knows nothing about retrieval; `dew_flow_rag_qln` cons
 **This repository is public.** LICENSE/NOTICE/THIRD-PARTY-NOTICES are load-bearing;
 [SECURITY.md](../SECURITY.md) states the threat model and must keep matching the code — it claimed
 symlink-escape rejection before the guard could actually see links (fixed 2026-08-19), and that gap
-is the cautionary example. **Read first:** [README.md](../README.md), then
-[research/architecture.md](../research/architecture.md) and the relevant `research/module_*.md`.
+is the cautionary example.
 
 ## Commands
 
@@ -70,6 +68,6 @@ dotnet run --project src/Mcp.Host -- --print-surface     # what this build adver
 ## Definition of Done
 
 - [ ] `dotnet build dew_flow_mcp.slnx` — 0 warnings (warnings are errors here).
-- [ ] The test executable runs green; new behaviour has tests; a fix has a test watched failing first.
+- [ ] The test executable runs green.
 - [ ] A wire or sandbox change carried its documentation (telemetry_v0_wire.md / SECURITY.md) with it.
 - [ ] The task is a GitHub issue of this repository, and the pull request refers to it. No new plan or todo files.
